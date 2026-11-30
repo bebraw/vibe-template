@@ -40,6 +40,18 @@ export function normalizeFiles(files) {
   return [...new Set(files)].filter((file) => existsSync(file)).sort();
 }
 
+export function affectsTestEnvironment(file) {
+  return [
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "vitest.config.ts",
+    "scripts/run-coverage-gate.mjs",
+    "scripts/run-affected-tests.mjs",
+    "scripts/affected-file-utils.mjs",
+  ].includes(file);
+}
+
 function readStdin() {
   try {
     return process.stdin.isTTY ? "" : readFileSync(0, "utf8");

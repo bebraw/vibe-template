@@ -1,7 +1,22 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 import { deepQualityGateSteps, formatDuration, runQualityGate, selectQualityGateSteps, startHeartbeat } from "./run-quality-gate.mjs";
+
+test("the CLI returns a failing phase's exit code in a checkout with spaces", async (context) => {
+  const root = await mkdtemp(join(tmpdir(), "quality gate "));
+  context.after(() => rm(root, { recursive: true, force: true }));
+  await copyFile(new URL("./run-quality-gate.mjs", import.meta.url), join(root, "run-quality-gate.mjs"));
+  await writeFile(join(root, "package.json"), JSON.stringify({ scripts: { "quality:gate:fast": 'node -e "process.exit(7)"' } }));
+
+  const result = spawnSync(process.execPath, ["run-quality-gate.mjs"], { cwd: root, encoding: "utf8" });
+
+  assert.equal(result.status, 7, result.stderr);
+});
 
 test("selects baseline and deep quality-gate phases", () => {
   assert.deepEqual(selectQualityGateSteps([]), [

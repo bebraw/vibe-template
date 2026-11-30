@@ -1,5 +1,5 @@
 import process from "node:process";
-import { getAffectedFiles, getRepoRoot, normalizeFiles, run } from "./affected-file-utils.mjs";
+import { affectsTestEnvironment, getAffectedFiles, getRepoRoot, normalizeFiles, run } from "./affected-file-utils.mjs";
 
 const repoRoot = getRepoRoot();
 const affectedFiles = normalizeFiles(getAffectedFiles(repoRoot));
@@ -171,16 +171,4 @@ function affectsUnitCoverage(file) {
       !file.endsWith(".d.ts") &&
       !file.endsWith(".e2e.ts"))
   );
-}
-
-function affectsTestEnvironment(file) {
-  return [
-    "package.json",
-    "package-lock.json",
-    "tsconfig.json",
-    "vitest.config.ts",
-    "scripts/run-coverage-gate.mjs",
-    "scripts/run-affected-tests.mjs",
-    "scripts/affected-file-utils.mjs",
-  ].includes(file);
 }

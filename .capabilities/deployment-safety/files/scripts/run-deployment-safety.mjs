@@ -85,7 +85,7 @@ function spawnWrangler(args, root) {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.main) {
   try {
     const plan = buildDeploymentPlan({
       action: process.argv[2],

@@ -1,0 +1,19 @@
+{
+  "id": "2026-11-30-quality-tooling-cleanup",
+  "title": "Run quality commands from checkouts with spaces and simplify coverage and fixture setup",
+  "status": "implemented",
+  "risk": "low",
+  "adrs": [
+    "docs/adrs/implemented/ADR-026-run-affected-guardrails-when-possible.yaml",
+    "docs/adrs/implemented/ADR-056-verify-executable-capability-kits.yaml",
+    "docs/adrs/implemented/ADR-058-add-preview-promotion-deployment-safety-kit.yaml"
+  ],
+  "touches": [
+    ".capabilities/deployment-safety/",
+    ".capabilities/quality-gate/",
+    "scripts/",
+    "specs/capability-kits/",
+    "specs/quality-gate/"
+  ],
+  "checks": ["node --test scripts/run-quality-gate.test.mjs", "npm run quality:gate", "npm run ci:local"]
+}

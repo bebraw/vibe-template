@@ -4,15 +4,14 @@ import { spawnSync } from "node:child_process";
 import process from "node:process";
 
 const sourceExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"]);
-const sourceFiles = collectFiles("src", isRuntimeSourceFile);
-const testFiles = collectFiles("src", isUnitTestFile);
+const files = collectFiles("src");
 
-if (sourceFiles.length === 0) {
+if (!files.some(isRuntimeSourceFile)) {
   console.log("Coverage gate skipped: no source files found under src/.");
   process.exit(0);
 }
 
-if (testFiles.length === 0) {
+if (!files.some(isUnitTestFile)) {
   console.error("Coverage gate failed: src/ contains source files, but no unit test files were found under src/.");
   console.error("Add unit tests and rerun `npm run test:coverage`.");
   process.exit(1);
@@ -30,9 +29,9 @@ if (result.error) {
 
 process.exit(result.status ?? 1);
 
-function collectFiles(root, predicate) {
+function collectFiles(root) {
   try {
-    return walk(root).filter(predicate);
+    return walk(root);
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
       return [];

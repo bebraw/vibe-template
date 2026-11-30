@@ -64,7 +64,7 @@ The template is useful both as a starter repo and as a source of specific practi
 #### Deployment Safety Kit
 
 - **Capability source root:** `.capabilities/deployment-safety/`
-- **Target composition root:** package scripts call the copyable deployment wrapper, which invokes only the target's pinned Wrangler executable
+- **Target composition root:** package scripts call the copyable deployment wrapper, which invokes only the target's pinned Wrangler executable. The wrapper runs from checkout paths containing spaces and exposes its planning functions when imported.
 - **State authority:** Cloudflare owns uploaded versions and active deployment traffic; the review runbook owns the exact candidate, prior active version, approval result, and rollback target
 - **Public contracts:** `deploy`/`deploy:preview`, `deploy:status`, `deploy:promote -- <version-id>`, `deploy:rollback -- <version-id>`, `WORKER_PREVIEW_ALIAS`, optional validated `WORKER_ENVIRONMENT`, and `DEPLOY_MESSAGE`
 - **Dependency direction:** deployment orchestration may depend on the pinned Wrangler CLI and preflight; application runtime and capability code must not depend on deployment wrapper state

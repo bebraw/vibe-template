@@ -84,7 +84,7 @@ function runNpmScript(script) {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.main) {
   const steps = selectQualityGateSteps(process.argv.slice(2));
   process.exitCode = await runQualityGate({ steps });
 }

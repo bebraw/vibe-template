@@ -1,5 +1,5 @@
 import process from "node:process";
-import { getAffectedFiles, getRepoRoot, normalizeFiles, run, spawn } from "./affected-file-utils.mjs";
+import { affectsTestEnvironment, getAffectedFiles, getRepoRoot, normalizeFiles, run, spawn } from "./affected-file-utils.mjs";
 
 const repoRoot = getRepoRoot();
 const affectedFiles = getInputFiles();
@@ -63,18 +63,6 @@ function runRelatedTests(files, requireRelatedTests) {
     console.log("Running unit coverage because no related tests were found for affected runtime files.");
     run(repoRoot, "npm", ["run", "test:coverage"]);
   }
-}
-
-function affectsTestEnvironment(file) {
-  return [
-    "package.json",
-    "package-lock.json",
-    "tsconfig.json",
-    "vitest.config.ts",
-    "scripts/run-coverage-gate.mjs",
-    "scripts/run-affected-tests.mjs",
-    "scripts/affected-file-utils.mjs",
-  ].includes(file);
 }
 
 function isRuntimeSourceFile(file) {

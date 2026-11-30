@@ -121,4 +121,4 @@ async function run() {
   process.exitCode = 1;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await run();
+if (import.meta.main) await run();

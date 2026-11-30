@@ -328,11 +328,11 @@ export async function verifyCapabilityKits({ log = console.log, mode = "fast", r
   }
 
   for (const fixtureCase of selectFixtureCases(mode)) {
-    await verifyCapabilityKit({ ...fixtureCase, log, mode, packageJson, root, toolchain });
+    await verifyCapabilityKit({ ...fixtureCase, log, mode, packageManager: packageJson.packageManager, root, toolchain });
   }
 }
 
-async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, packageJson, root, toolchain }) {
+async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, packageManager, root, toolchain }) {
   const definition = fixtureDefinitions[fixtureName];
   const kits = await Promise.all(
     capabilityNames.map(async (capabilityName) => {
@@ -351,18 +351,12 @@ async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, pa
     for (const { kitRoot, manifest: kitManifest } of kits) {
       await copyManifestFiles(kitRoot, kitManifest, temporaryRoot);
     }
-    const rootDependencies = Object.fromEntries(
-      (definition.rootDependencies ?? []).map((name) => [name, packageJson.devDependencies[name]]),
-    );
     await writeFixtureFiles({
       definition,
-      dependencies: collectFixtureDependencies(
-        { dependencies: { dev: { ...manifest.dependencies?.dev, ...rootDependencies } } },
-        toolchain,
-      ),
+      dependencies: collectFixtureDependencies(manifest, toolchain),
       fixtureRoot: temporaryRoot,
       manifest,
-      packageManager: packageJson.packageManager,
+      packageManager,
       root,
     });
     await runFixtureCommand("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false"], temporaryRoot);
@@ -453,7 +447,7 @@ export async function writeFixtureFiles({ definition, dependencies, fixtureRoot,
   await mkdir(path.join(fixtureRoot, "src"), { recursive: true });
   await writeFile(path.join(fixtureRoot, "package.json"), `${JSON.stringify(fixturePackage, null, 2)}\n`);
   await writeFile(path.join(fixtureRoot, "tsconfig.json"), `${JSON.stringify(tsconfig, null, 2)}\n`);
-  const wranglerConfiguration = { ...definition.wrangler, ...manifest.wrangler, ...definition.wranglerOverrides };
+  const wranglerConfiguration = { ...definition.wrangler, ...manifest.wrangler };
   await writeFile(path.join(fixtureRoot, "wrangler.jsonc"), `${JSON.stringify(wranglerConfiguration, null, 2)}\n`);
   if (definition.testWranglerOmit) {
     const omittedKeys = new Set(definition.testWranglerOmit);
@@ -497,6 +491,6 @@ function resolveInside(root, relativePath, label) {
   return resolved;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.main) {
   await verifyCapabilityKits({ mode: process.argv.includes("--browser") ? "browser" : "fast" });
 }

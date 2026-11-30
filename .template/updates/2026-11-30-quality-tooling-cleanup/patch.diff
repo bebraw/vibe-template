@@ -1,0 +1,295 @@
+diff --git a/.capabilities/deployment-safety/files/scripts/run-deployment-safety.mjs b/.capabilities/deployment-safety/files/scripts/run-deployment-safety.mjs
+index 36d93e6..57c4cba 100644
+--- a/.capabilities/deployment-safety/files/scripts/run-deployment-safety.mjs
++++ b/.capabilities/deployment-safety/files/scripts/run-deployment-safety.mjs
+@@ -85,7 +85,7 @@ function spawnWrangler(args, root) {
+   });
+ }
+
+-if (import.meta.url === `file://${process.argv[1]}`) {
++if (import.meta.main) {
+   try {
+     const plan = buildDeploymentPlan({
+       action: process.argv[2],
+diff --git a/.capabilities/quality-gate/files/scripts/run-coverage-gate.mjs b/.capabilities/quality-gate/files/scripts/run-coverage-gate.mjs
+index e9af100..e28f91d 100644
+--- a/.capabilities/quality-gate/files/scripts/run-coverage-gate.mjs
++++ b/.capabilities/quality-gate/files/scripts/run-coverage-gate.mjs
+@@ -4,15 +4,14 @@ import { spawnSync } from "node:child_process";
+ import process from "node:process";
+
+ const sourceExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"]);
+-const sourceFiles = collectFiles("src", isRuntimeSourceFile);
+-const testFiles = collectFiles("src", isUnitTestFile);
++const files = collectFiles("src");
+
+-if (sourceFiles.length === 0) {
++if (!files.some(isRuntimeSourceFile)) {
+   console.log("Coverage gate skipped: no source files found under src/.");
+   process.exit(0);
+ }
+
+-if (testFiles.length === 0) {
++if (!files.some(isUnitTestFile)) {
+   console.error("Coverage gate failed: src/ contains source files, but no unit test files were found under src/.");
+   console.error("Add unit tests and rerun `npm run test:coverage`.");
+   process.exit(1);
+@@ -30,9 +29,9 @@ if (result.error) {
+
+ process.exit(result.status ?? 1);
+
+-function collectFiles(root, predicate) {
++function collectFiles(root) {
+   try {
+-    return walk(root).filter(predicate);
++    return walk(root);
+   } catch (error) {
+     if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
+       return [];
+diff --git a/scripts/affected-file-utils.mjs b/scripts/affected-file-utils.mjs
+index 25a82fb..403c242 100644
+--- a/scripts/affected-file-utils.mjs
++++ b/scripts/affected-file-utils.mjs
+@@ -40,6 +40,18 @@ export function normalizeFiles(files) {
+   return [...new Set(files)].filter((file) => existsSync(file)).sort();
+ }
+
++export function affectsTestEnvironment(file) {
++  return [
++    "package.json",
++    "package-lock.json",
++    "tsconfig.json",
++    "vitest.config.ts",
++    "scripts/run-coverage-gate.mjs",
++    "scripts/run-affected-tests.mjs",
++    "scripts/affected-file-utils.mjs",
++  ].includes(file);
++}
++
+ function readStdin() {
+   try {
+     return process.stdin.isTTY ? "" : readFileSync(0, "utf8");
+diff --git a/scripts/check-source-shape.mjs b/scripts/check-source-shape.mjs
+index 02295ba..e8ce207 100644
+--- a/scripts/check-source-shape.mjs
++++ b/scripts/check-source-shape.mjs
+@@ -121,4 +121,4 @@ async function run() {
+   process.exitCode = 1;
+ }
+
+-if (import.meta.url === `file://${process.argv[1]}`) await run();
++if (import.meta.main) await run();
+diff --git a/scripts/run-affected-guardrails.mjs b/scripts/run-affected-guardrails.mjs
+index 6248add..7047bb7 100644
+--- a/scripts/run-affected-guardrails.mjs
++++ b/scripts/run-affected-guardrails.mjs
+@@ -1,5 +1,5 @@
+ import process from "node:process";
+-import { getAffectedFiles, getRepoRoot, normalizeFiles, run } from "./affected-file-utils.mjs";
++import { affectsTestEnvironment, getAffectedFiles, getRepoRoot, normalizeFiles, run } from "./affected-file-utils.mjs";
+
+ const repoRoot = getRepoRoot();
+ const affectedFiles = normalizeFiles(getAffectedFiles(repoRoot));
+@@ -172,15 +172,3 @@ function affectsUnitCoverage(file) {
+       !file.endsWith(".e2e.ts"))
+   );
+ }
+-
+-function affectsTestEnvironment(file) {
+-  return [
+-    "package.json",
+-    "package-lock.json",
+-    "tsconfig.json",
+-    "vitest.config.ts",
+-    "scripts/run-coverage-gate.mjs",
+-    "scripts/run-affected-tests.mjs",
+-    "scripts/affected-file-utils.mjs",
+-  ].includes(file);
+-}
+diff --git a/scripts/run-affected-tests.mjs b/scripts/run-affected-tests.mjs
+index 915ac80..e0b3920 100644
+--- a/scripts/run-affected-tests.mjs
++++ b/scripts/run-affected-tests.mjs
+@@ -1,5 +1,5 @@
+ import process from "node:process";
+-import { getAffectedFiles, getRepoRoot, normalizeFiles, run, spawn } from "./affected-file-utils.mjs";
++import { affectsTestEnvironment, getAffectedFiles, getRepoRoot, normalizeFiles, run, spawn } from "./affected-file-utils.mjs";
+
+ const repoRoot = getRepoRoot();
+ const affectedFiles = getInputFiles();
+@@ -65,18 +65,6 @@ function runRelatedTests(files, requireRelatedTests) {
+   }
+ }
+
+-function affectsTestEnvironment(file) {
+-  return [
+-    "package.json",
+-    "package-lock.json",
+-    "tsconfig.json",
+-    "vitest.config.ts",
+-    "scripts/run-coverage-gate.mjs",
+-    "scripts/run-affected-tests.mjs",
+-    "scripts/affected-file-utils.mjs",
+-  ].includes(file);
+-}
+-
+ function isRuntimeSourceFile(file) {
+   return (
+     file.startsWith("src/") &&
+diff --git a/scripts/run-coverage-gate.mjs b/scripts/run-coverage-gate.mjs
+index e9af100..e28f91d 100644
+--- a/scripts/run-coverage-gate.mjs
++++ b/scripts/run-coverage-gate.mjs
+@@ -4,15 +4,14 @@ import { spawnSync } from "node:child_process";
+ import process from "node:process";
+
+ const sourceExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"]);
+-const sourceFiles = collectFiles("src", isRuntimeSourceFile);
+-const testFiles = collectFiles("src", isUnitTestFile);
++const files = collectFiles("src");
+
+-if (sourceFiles.length === 0) {
++if (!files.some(isRuntimeSourceFile)) {
+   console.log("Coverage gate skipped: no source files found under src/.");
+   process.exit(0);
+ }
+
+-if (testFiles.length === 0) {
++if (!files.some(isUnitTestFile)) {
+   console.error("Coverage gate failed: src/ contains source files, but no unit test files were found under src/.");
+   console.error("Add unit tests and rerun `npm run test:coverage`.");
+   process.exit(1);
+@@ -30,9 +29,9 @@ if (result.error) {
+
+ process.exit(result.status ?? 1);
+
+-function collectFiles(root, predicate) {
++function collectFiles(root) {
+   try {
+-    return walk(root).filter(predicate);
++    return walk(root);
+   } catch (error) {
+     if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
+       return [];
+diff --git a/scripts/run-quality-gate.mjs b/scripts/run-quality-gate.mjs
+index df3ce6f..5d4514d 100644
+--- a/scripts/run-quality-gate.mjs
++++ b/scripts/run-quality-gate.mjs
+@@ -84,7 +84,7 @@ function runNpmScript(script) {
+   });
+ }
+
+-if (import.meta.url === `file://${process.argv[1]}`) {
++if (import.meta.main) {
+   const steps = selectQualityGateSteps(process.argv.slice(2));
+   process.exitCode = await runQualityGate({ steps });
+ }
+diff --git a/scripts/run-quality-gate.test.mjs b/scripts/run-quality-gate.test.mjs
+index 717302b..282bd53 100644
+--- a/scripts/run-quality-gate.test.mjs
++++ b/scripts/run-quality-gate.test.mjs
+@@ -1,8 +1,23 @@
+ import assert from "node:assert/strict";
++import { spawnSync } from "node:child_process";
++import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
+ import test from "node:test";
+
+ import { deepQualityGateSteps, formatDuration, runQualityGate, selectQualityGateSteps, startHeartbeat } from "./run-quality-gate.mjs";
+
++test("the CLI returns a failing phase's exit code in a checkout with spaces", async (context) => {
++  const root = await mkdtemp(join(tmpdir(), "quality gate "));
++  context.after(() => rm(root, { recursive: true, force: true }));
++  await copyFile(new URL("./run-quality-gate.mjs", import.meta.url), join(root, "run-quality-gate.mjs"));
++  await writeFile(join(root, "package.json"), JSON.stringify({ scripts: { "quality:gate:fast": 'node -e "process.exit(7)"' } }));
++
++  const result = spawnSync(process.execPath, ["run-quality-gate.mjs"], { cwd: root, encoding: "utf8" });
++
++  assert.equal(result.status, 7, result.stderr);
++});
++
+ test("selects baseline and deep quality-gate phases", () => {
+   assert.deepEqual(selectQualityGateSteps([]), [
+     { label: "fast checks", script: "quality:gate:fast" },
+diff --git a/scripts/verify-capability-kits.mjs b/scripts/verify-capability-kits.mjs
+index 6815644..9bf5f6a 100644
+--- a/scripts/verify-capability-kits.mjs
++++ b/scripts/verify-capability-kits.mjs
+@@ -328,11 +328,11 @@ export async function verifyCapabilityKits({ log = console.log, mode = "fast", r
+   }
+
+   for (const fixtureCase of selectFixtureCases(mode)) {
+-    await verifyCapabilityKit({ ...fixtureCase, log, mode, packageJson, root, toolchain });
++    await verifyCapabilityKit({ ...fixtureCase, log, mode, packageManager: packageJson.packageManager, root, toolchain });
+   }
+ }
+
+-async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, packageJson, root, toolchain }) {
++async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, packageManager, root, toolchain }) {
+   const definition = fixtureDefinitions[fixtureName];
+   const kits = await Promise.all(
+     capabilityNames.map(async (capabilityName) => {
+@@ -351,18 +351,12 @@ async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, pa
+     for (const { kitRoot, manifest: kitManifest } of kits) {
+       await copyManifestFiles(kitRoot, kitManifest, temporaryRoot);
+     }
+-    const rootDependencies = Object.fromEntries(
+-      (definition.rootDependencies ?? []).map((name) => [name, packageJson.devDependencies[name]]),
+-    );
+     await writeFixtureFiles({
+       definition,
+-      dependencies: collectFixtureDependencies(
+-        { dependencies: { dev: { ...manifest.dependencies?.dev, ...rootDependencies } } },
+-        toolchain,
+-      ),
++      dependencies: collectFixtureDependencies(manifest, toolchain),
+       fixtureRoot: temporaryRoot,
+       manifest,
+-      packageManager: packageJson.packageManager,
++      packageManager,
+       root,
+     });
+     await runFixtureCommand("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false"], temporaryRoot);
+@@ -453,7 +447,7 @@ export async function writeFixtureFiles({ definition, dependencies, fixtureRoot,
+   await mkdir(path.join(fixtureRoot, "src"), { recursive: true });
+   await writeFile(path.join(fixtureRoot, "package.json"), `${JSON.stringify(fixturePackage, null, 2)}\n`);
+   await writeFile(path.join(fixtureRoot, "tsconfig.json"), `${JSON.stringify(tsconfig, null, 2)}\n`);
+-  const wranglerConfiguration = { ...definition.wrangler, ...manifest.wrangler, ...definition.wranglerOverrides };
++  const wranglerConfiguration = { ...definition.wrangler, ...manifest.wrangler };
+   await writeFile(path.join(fixtureRoot, "wrangler.jsonc"), `${JSON.stringify(wranglerConfiguration, null, 2)}\n`);
+   if (definition.testWranglerOmit) {
+     const omittedKeys = new Set(definition.testWranglerOmit);
+@@ -497,6 +491,6 @@ function resolveInside(root, relativePath, label) {
+   return resolved;
+ }
+
+-if (import.meta.url === `file://${process.argv[1]}`) {
++if (import.meta.main) {
+   await verifyCapabilityKits({ mode: process.argv.includes("--browser") ? "browser" : "fast" });
+ }
+diff --git a/specs/capability-kits/spec.md b/specs/capability-kits/spec.md
+index 0e0adcb..8cc6c16 100644
+--- a/specs/capability-kits/spec.md
++++ b/specs/capability-kits/spec.md
+@@ -64,7 +64,7 @@ The template is useful both as a starter repo and as a source of specific practi
+ #### Deployment Safety Kit
+
+ - **Capability source root:** `.capabilities/deployment-safety/`
+-- **Target composition root:** package scripts call the copyable deployment wrapper, which invokes only the target's pinned Wrangler executable
++- **Target composition root:** package scripts call the copyable deployment wrapper, which invokes only the target's pinned Wrangler executable. The wrapper runs from checkout paths containing spaces and exposes its planning functions when imported.
+ - **State authority:** Cloudflare owns uploaded versions and active deployment traffic; the review runbook owns the exact candidate, prior active version, approval result, and rollback target
+ - **Public contracts:** `deploy`/`deploy:preview`, `deploy:status`, `deploy:promote -- <version-id>`, `deploy:rollback -- <version-id>`, `WORKER_PREVIEW_ALIAS`, optional validated `WORKER_ENVIRONMENT`, and `DEPLOY_MESSAGE`
+ - **Dependency direction:** deployment orchestration may depend on the pinned Wrangler CLI and preflight; application runtime and capability code must not depend on deployment wrapper state
+diff --git a/specs/quality-gate/spec.md b/specs/quality-gate/spec.md
+index 772a1c4..fe232d4 100644
+--- a/specs/quality-gate/spec.md
++++ b/specs/quality-gate/spec.md
+@@ -136,6 +136,7 @@ The template needs a verification baseline that stays strict enough for end-to-e
+ - `npm run quality:affected` must avoid full-repo work when affected files make a narrower check sufficient.
+ - `npm run test:affected` must avoid full coverage work when affected runtime or unit test files can be checked through related or direct Vitest runs.
+ - `npm run quality:gate` must continue to represent the local baseline verification path.
++- The quality gate, source-shape check, and capability verifier must run when launched directly from a checkout with spaces in its path. Importing their modules leaves execution to the caller.
+ - `npm run quality:gate:deep` must remain an explicit opt-in path for local mutation feedback rather than part of the baseline readiness requirement.
+ - `npm run quality:gate` must preserve each child command's live output and emit a progress heartbeat at least every 30 seconds while that command is still running.
+ - `npm run quality:gate:deep` must preserve each child command's live output and emit a progress heartbeat at least every 30 seconds while that command is still running.
