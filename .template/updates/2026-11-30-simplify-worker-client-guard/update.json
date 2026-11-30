@@ -1,0 +1,9 @@
+{
+  "id": "2026-11-30-simplify-worker-client-guard",
+  "title": "Simplify Worker client guard file discovery",
+  "status": "implemented",
+  "risk": "low",
+  "adrs": ["docs/adrs/implemented/ADR-024-disallow-inline-client-code-in-worker-views.yaml"],
+  "touches": ["scripts/assert-no-worker-client-scripts.mjs"],
+  "checks": ["npm run worker:client-guard", "npm run worker:client-guard -- src/views/home.ts", "npm run quality:gate"]
+}

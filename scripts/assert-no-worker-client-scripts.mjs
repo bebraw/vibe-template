@@ -183,23 +183,8 @@ function collectRequestedRuntimeFiles(paths) {
 }
 
 async function collectTypeScriptFiles(directory) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const files = [];
-
-  for (const entry of entries) {
-    const absolutePath = join(directory, entry.name);
-
-    if (entry.isDirectory()) {
-      files.push(...(await collectTypeScriptFiles(absolutePath)));
-      continue;
-    }
-
-    if (entry.isFile() && entry.name.endsWith(".ts")) {
-      files.push(absolutePath);
-    }
-  }
-
-  return files;
+  const entries = await readdir(directory, { recursive: true, withFileTypes: true });
+  return entries.filter((entry) => entry.isFile() && entry.name.endsWith(".ts")).map((entry) => join(entry.parentPath, entry.name));
 }
 
 function formatViolation(file, source, index, name) {
