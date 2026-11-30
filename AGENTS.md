@@ -142,4 +142,4 @@ Ask only when the action is not already authorized in the conversation. Existing
 
 ## Skill Validation
 
-- Validate created or updated skills with `npm run skill:validate -- <skill-directory>`. Use this repository-owned Node validator instead of the installed system skill’s Python validator. It checks `SKILL.md`, not `agents/openai.yaml` or behavioral quality; review those separately when relevant.
+- Run `npm run skill:validate -- <skill-directory>` for a skill’s frontmatter and unfinished placeholders. Run `npm run skill:validate -- --repo` to check the README skill catalog and distributed copies. The fast gate includes the repository check. Review behavioral quality and `agents/openai.yaml` separately when relevant.

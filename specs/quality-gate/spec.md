@@ -41,8 +41,9 @@ The template needs a verification baseline that stays strict enough for end-to-e
 - **Formatting scope:** project-owned code and documentation, excluding duplicated or vendored skill material listed in `.prettierignore`
 - **Formatting cache:** Prettier's fast CLI caches the full check by content at ignored `.cache/prettier`. The affected-file check uses the standard CLI to reject explicitly named symlinks.
 - **Correctness lint:** `npm run lint`
-- **Affected guardrails:** `npm run quality:affected`
-- **Browser gate:** `npm run e2e`, covering both the root Playwright baseline and the synthetic standard-adopter Playwright flow
+- **Affected guardrails:** `npm run quality:affected` checks skill distribution when its affected paths include the README, validator, skill files or designated kit manifests. The full fast gate also catches deletion-only changes.
+- **Skill distribution:** `npm run skill:validate -- --repo` in the fast gate checks the README skill catalog and designated mirrors. [Skill contract](../agent-skills/spec.md#repository-owned-skill-validation)
+- **Browser gate:** `npm run e2e` runs the starter’s `src/` cases, the standalone browser-static-assets entrypoint smoke test, and then the standard adopter. The adopter owns the two progressive-form scenarios and its built-module integration test.
 - **Affected test gate:** `npm run test:affected`
 - **Source-shape gate:** `npm run quality:structure`
 - **Source-shape config:** `.architecture-check.json`
@@ -107,14 +108,14 @@ The template needs a verification baseline that stays strict enough for end-to-e
 
 ### Definition of Done
 
-- [ ] The fast gate covers formatting, Oxlint correctness checks, type checking, source-shape smoke alarms, Worker client-code guardrails, runtime audit, and unit coverage.
+- [ ] The fast gate covers formatting, Oxlint correctness checks, type checking, source-shape smoke alarms, skill distribution, Worker client-code guardrails, runtime audit, and unit coverage.
 - [ ] Repeated formatting checks reuse content-based results for unchanged files without weakening cold-run coverage.
 - [ ] The affected guardrail path scopes formatting, Oxlint, JavaScript syntax checks, Worker client-code checks, package audit, and unit tests to affected files when possible.
 - [ ] The affected test gate runs tests related to affected runtime files, runs affected unit test files directly, and falls back to full coverage for broad test environment changes or affected runtime files with no related tests.
 - [ ] The advisory codebase diagnostics report changed-code readability risk, whole-repo health, hotspots, duplication, exact-symbol evidence, public-signature type coupling, and cleanup evidence without becoming part of the hard quality gate.
 - [ ] The interactive codebase map writes a self-contained HTML report under ignored `.fallow/` state without opening a browser automatically.
 - [ ] The source-shape gate rejects extreme production file and flat-directory growth while allowing exact rationale-bearing exceptions.
-- [ ] The browser gate covers the root Playwright baseline and the synthetic standard-adopter Playwright flow.
+- [ ] The browser gate runs each progressive-form scenario once in the standard adopter and retains the starter and standalone browser-entry checks.
 - [ ] The full mutation gate covers runtime `src/**/*.ts` files with Stryker, Vitest, and TypeScript checking.
 - [ ] The incremental mutation gate reuses prior Stryker results for explicit deep local runs while preserving a complete mutation report.
 - [ ] The baseline local gate runs the fast gate, browser tests, and capability-kit verification in order.

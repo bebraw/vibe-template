@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, globSync, readFileSync, realpathSync } from "node:fs";
+import { join, sep } from "node:path";
 import { isMap, parseDocument } from "yaml";
 
 function validate(content) {
@@ -51,13 +51,90 @@ function validateBody(body) {
   }
 }
 
+async function validateCatalog(skills) {
+  const { parsers } = await import("prettier/plugins/markdown");
+  const { children } = parsers.markdown.parse(readFileSync("README.md", "utf8"), {});
+  const definitions = new Map(children.filter((node) => node.type === "definition").map((node) => [node.identifier, node.url]));
+  const linked = new Set();
+  let inCatalog = false;
+
+  function visit(node) {
+    if (node.type === "link" || node.type === "linkReference") {
+      const url = node.url ?? definitions.get(node.identifier);
+      const path = url?.split("#")[0].replace(/^\.\//, "");
+      const label = node.children.length === 1 ? node.children[0].value : "";
+      if (/^\$[a-z0-9-]+$/.test(label) && path !== `.codex/skills/${label.slice(1)}/SKILL.md`) {
+        throw new Error(`README.md skill catalog entry ${label} links to ${url}`);
+      }
+      if (path?.startsWith(".codex/skills/")) {
+        if (!skills.has(path)) throw new Error(`README.md skill catalog has an invalid destination: ${url}`);
+        linked.add(path);
+      }
+    }
+    node.children?.forEach(visit);
+  }
+
+  for (const node of children) {
+    if (node.type === "heading" && node.depth <= 2) {
+      inCatalog = node.depth === 2 && node.children[0]?.value === "Agent Skills";
+    } else if (inCatalog) {
+      visit(node);
+    }
+  }
+  for (const path of skills) {
+    if (!linked.has(path)) throw new Error(`README.md skill catalog must link to ${path}`);
+  }
+}
+
+async function validateRepository() {
+  const skills = new Set(globSync(".codex/skills/*/SKILL.md"));
+  for (const file of skills) {
+    try {
+      validate(readWithin(".codex/skills", file).toString("utf8"));
+    } catch (error) {
+      throw new Error(`${file}: ${error.message}`);
+    }
+  }
+  await validateCatalog(skills);
+  for (const name of ["web-perf", "workers-best-practices", "wrangler"]) {
+    const canonical = `.codex/skills/${name}/SKILL.md`;
+    const mirror = `.github/skills/${name}/SKILL.md`;
+    if (skills.has(canonical) || existsSync(mirror)) compareCopy(canonical, mirror, ".github/skills");
+  }
+
+  for (const kit of [".capabilities/engineering-quality-skills", ".capabilities/local-ci"]) {
+    if (!existsSync(kit)) continue;
+    const manifest = JSON.parse(readWithin(".capabilities", join(kit, "manifest.json")).toString("utf8"));
+    for (const { source, target } of manifest.files) {
+      if (target.startsWith(".codex/skills/")) compareCopy(target, join(kit, source), kit);
+    }
+  }
+}
+
+function compareCopy(canonical, mirror, mirrorRoot) {
+  if (!readWithin(".codex/skills", canonical).equals(readWithin(mirrorRoot, mirror))) {
+    throw new Error(`${mirror} differs from ${canonical}`);
+  }
+}
+
+function readWithin(root, file) {
+  const path = realpathSync.native(file);
+  if (!path.startsWith(realpathSync.native(root) + sep)) throw new Error(`${file} resolves outside ${root}`);
+  return readFileSync(path);
+}
+
 if (process.argv.length !== 3) {
-  console.error("Usage: node scripts/validate-skill.mjs <skill_directory>");
+  console.error("Usage: node scripts/validate-skill.mjs <skill_directory> | --repo");
   process.exitCode = 1;
 } else {
   try {
-    validate(readFileSync(join(process.argv[2], "SKILL.md"), "utf8"));
-    console.log("Skill is valid!");
+    if (process.argv[2] === "--repo") {
+      await validateRepository();
+      console.log("Repository skills are valid!");
+    } else {
+      validate(readFileSync(join(process.argv[2], "SKILL.md"), "utf8"));
+      console.log("Skill is valid!");
+    }
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

@@ -1,0 +1,19 @@
+adrSchema: 1
+id: ADR-082
+title: Automate skill distribution checks and centralize the web guidance command
+status: implemented
+date: 2026-11-30
+amends:
+  - ADR-064
+  - ADR-072
+context: |-
+  A skill could pass structural validation while its README link was stale or a distributed copy still contained older instructions. The modern-web skill also repeated the same package pin and two environment settings in three commands.
+decision: |-
+  Extend the existing Node validator with a repository mode that checks the README catalog and designated distribution copies against the canonical skills. Run it in the fast quality gate. Keep the directory argument for validating individual skills, including skills outside this checkout.
+
+  Put the reviewed modern-web package coordinate and the two environment settings in the root `web:guidance` npm script. The skill owns when to search, how to assess guide relevance and browser fallbacks, and when an audit authorizes edits.
+trigger: A review of redundant verification and recurring manual skill checks found both policies could use existing repository tooling.
+consequences: |-
+  A fast-gate failure identifies an outdated catalog entry or mirror before a change ships. Downstream projects can adapt which skills they distribute. The web command uses the existing npm cache and supports the upstream search, retrieval and scanner interfaces.
+alternatives: |-
+  Generating mirrors would add a write step and require checking the generated tree for drift. A read-only comparison works with the existing committed files. Installing the web CLI as a direct development dependency would make every root install pay for an on-demand tool.

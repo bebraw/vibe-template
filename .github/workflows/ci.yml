@@ -37,7 +37,6 @@ jobs:
           test -f package.json
           test -f package-lock.json
           test -f .dev.vars.example
-          git diff --check
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

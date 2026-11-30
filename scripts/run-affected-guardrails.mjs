@@ -16,6 +16,9 @@ runOxlint(affectedFiles);
 runJavaScriptSyntaxCheckWhenNeeded(affectedFiles);
 runTypecheckWhenNeeded(affectedFiles);
 runSourceShapeCheckWhenNeeded(affectedFiles);
+if (affectedFiles.some(affectsSkillDistribution)) {
+  run(repoRoot, "npm", ["run", "skill:validate", "--", "--repo"]);
+}
 runWorkerClientGuard(affectedFiles);
 runWorkerNodeImportGuard(affectedFiles);
 runAuditWhenNeeded(affectedFiles);
@@ -120,6 +123,16 @@ function runTestsWhenNeeded(files) {
 function affectsTypecheck(file) {
   return (
     /\.(?:ts|tsx|mts|cts)$/.test(file) || ["tsconfig.json", "vitest.config.ts", "playwright.config.ts", "wrangler.jsonc"].includes(file)
+  );
+}
+
+function affectsSkillDistribution(file) {
+  return (
+    file === "README.md" ||
+    file === "scripts/validate-skill.mjs" ||
+    file.startsWith(".codex/skills/") ||
+    file.startsWith(".github/skills/") ||
+    /^\.capabilities\/(?:engineering-quality-skills|local-ci)\/(?:manifest\.json$|files\/\.codex\/skills\/)/.test(file)
   );
 }
 

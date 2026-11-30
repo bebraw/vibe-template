@@ -12,28 +12,28 @@ Use focused web-platform guidance as implementation input while keeping reposito
 Search for one browser capability with a short action-oriented English query (for example, "light dismiss dialog"). Omit framework and application names; split distinct concerns into separate queries. If results are weak, rephrase once with the concrete UI or platform term.
 
 ```bash
-DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.2 search "<query>"
+npm run --silent web:guidance -- search "<query>"
 ```
 
 Retrieve only the most relevant guide IDs:
 
 ```bash
-DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.2 retrieve "<id>"
+npm run --silent web:guidance -- retrieve "<id>"
 ```
 
 Multiple IDs are appropriate only when the task crosses distinct concerns. Do not retrieve unrelated guides to fill a search gap. When retrieval returns an operating-system temporary file path, read the complete guide there before applying it.
 
-If the pinned package is unavailable or the topic is uncovered, use current primary web-platform documentation and state the fallback; never substitute a moving version or enable telemetry. Keep file logging disabled. Do not run upstream installation, update, or configuration commands over this adapted skill. Normal invocations use npm's existing cache and may create temporary guide files; use a disposable npm cache for upgrade verification, with no repository reports or configuration files.
+Use the repository command for search, retrieval, and scanning. It pins the reviewed CLI and disables telemetry and file logging. If the package is unavailable or the topic is uncovered, use current primary web-platform documentation and state the fallback. Use the template’s update process for changes to this adapted skill. Upstream installation, update, and configuration commands can overwrite it. Normal invocations use npm’s existing cache and may create temporary guide files. Use a disposable npm cache for upgrade verification.
 
 ## Modernization Audit
 
 Use the scanner only for an explicit broad modernization or legacy-pattern audit of a repository or directory. For a specific feature or component, use focused retrieval instead.
 
 ```bash
-DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.2 legacy-scan "<path>" --json
+npm run --silent web:guidance -- legacy-scan "<path>" --json
 ```
 
-Inspect each candidate in context against its `keepWhen` / `dropWhen` rubric. Drop false positives, vendor code, and intentional fallbacks. Report verified findings and the intended changes; an audit-only request stops at the report. When modernization is authorized, retrieve the finding's guide with the pinned command above (not the unpinned `retrieveCommand` emitted in JSON), preserve browser fallbacks, implement within scope, and rerun the scan plus relevant project checks.
+Inspect each candidate in context against its `keepWhen` / `dropWhen` rubric. Drop false positives, vendor code, and intentional fallbacks. For an audit-only request, stop after reporting the verified findings and intended changes. When modernization is authorized, pass the finding’s guide ID to the repository’s retrieve command. Ignore the unpinned `retrieveCommand` emitted in JSON. Preserve browser fallbacks, implement within scope, and rerun the scan plus relevant project checks.
 
 The scanner covers only a subset of guides and skips docs and tests by default. No findings is not a comprehensive audit, and exit status 0 does not mean no findings. Do not add it as a CI gate or change safe code merely to clear retained matches.
 

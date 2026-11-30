@@ -149,6 +149,7 @@ History [ADR-022](implemented/ADR-022-add-mutation-testing-gate.yaml) → [ADR-0
 | [ADR-079](./implemented/ADR-079-install-capability-fixtures-with-pnpm.yaml)              | Implemented | Install disposable capability fixtures with pinned pnpm and keep npm for the root project.        |
 | [ADR-080](./implemented/ADR-080-use-prettier-fast-cli-for-full-checks.yaml)              | Implemented | Run full formatting checks with Prettier's bundled fast CLI.                                      |
 | [ADR-081](./implemented/ADR-081-offer-local-mutation-feedback.yaml)                      | Implemented | Offer fast local mutation feedback and keep Stryker as the CI authority.                          |
+| [ADR-082](./implemented/ADR-082-automate-skill-distribution-checks.yaml)                 | Implemented | Check skill mirrors and catalog links in the fast gate and centralize the web guidance command.   |
 
 ## Creating A New ADR
 

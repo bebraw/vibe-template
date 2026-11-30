@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
@@ -77,5 +77,100 @@ test("reports usage for missing or excess arguments", () => {
     const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Usage:/);
+  }
+});
+
+function repository(t) {
+  const cwd = mkdtempSync(join(tmpdir(), "validate-skill-repo-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const write = (path, value) => {
+    mkdirSync(join(cwd, dirname(path)), { recursive: true });
+    writeFileSync(join(cwd, path), value);
+  };
+  write(".codex/skills/wrangler/SKILL.md", skill());
+  write(".github/skills/wrangler/SKILL.md", skill());
+  write("README.md", "## Agent Skills\n\n- [Wrangler](.codex/skills/wrangler/SKILL.md)\n");
+  return { cwd, write, check: () => spawnSync(process.execPath, [cli, "--repo"], { cwd, encoding: "utf8" }) };
+}
+
+test("checks the retained repository skills against the README catalog", (t) => {
+  const { check, write } = repository(t);
+  const valid = check();
+  assert.equal(valid.status, 0, valid.stderr);
+  write(
+    "README.md",
+    "## Agent Skills\n\n`[Wrangler](.codex/skills/wrangler/SKILL.md)`\n\n## Other\n\n[Wrangler](.codex/skills/wrangler/SKILL.md)",
+  );
+  const missing = check();
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /README\.md.*wrangler/);
+});
+
+test("rejects a stale catalog destination after a skill is pruned", (t) => {
+  const { check, write } = repository(t);
+  write("README.md", "## Agent Skills\n\n[Wrangler](.codex/skills/wrangler/SKILL.md) and [old](.codex/skills/old/SKILL.md)");
+  const result = check();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /README\.md.*old\/SKILL\.md/);
+});
+
+test("rejects a catalog entry that names a different skill than its link destination", (t) => {
+  const { check, write } = repository(t);
+  write(".codex/skills/example/SKILL.md", skill());
+  write("README.md", "## Agent Skills\n\n[`$wrangler`](.codex/skills/example/SKILL.md) and [`$example`](.codex/skills/wrangler/SKILL.md)");
+  const result = check();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /README\.md.*\$wrangler.*example/);
+});
+
+test("checks each designated GitHub entry point and allows pruning the skill with its mirror", (t) => {
+  const { check, cwd, write } = repository(t);
+  const mirror = ".github/skills/wrangler/SKILL.md";
+  write(mirror, skill(undefined, "Changed elsewhere"));
+  const drift = check();
+  assert.equal(drift.status, 1);
+  assert.ok(drift.stderr.includes(mirror), drift.stderr);
+
+  rmSync(join(cwd, ".github"), { recursive: true });
+  const missing = check();
+  assert.equal(missing.status, 1);
+  assert.ok(missing.stderr.includes(mirror), missing.stderr);
+
+  rmSync(join(cwd, ".codex"), { recursive: true });
+  write("README.md", "# Project\n");
+  const pruned = check();
+  assert.equal(pruned.status, 0, pruned.stderr);
+});
+
+test("checks the shipped files declared by a retained skill kit, including its licenses", (t) => {
+  const { check, write } = repository(t);
+  const kit = ".capabilities/engineering-quality-skills";
+  const target = ".codex/skills/debug/LICENSE";
+  const source = "files/.codex/skills/debug/LICENSE";
+  write(`${kit}/manifest.json`, JSON.stringify({ files: [{ source, target }] }));
+  write(target, "canonical license");
+  write(`${kit}/${source}`, "changed license");
+  const drift = check();
+  assert.equal(drift.status, 1);
+  assert.ok(drift.stderr.includes(`${kit}/${source}`), drift.stderr);
+  write(`${kit}/${source}`, "canonical license");
+  const valid = check();
+  assert.equal(valid.status, 0, valid.stderr);
+});
+
+test("refuses manifest paths that escape the canonical skills or kit directory", (t) => {
+  const { check, write } = repository(t);
+  const kit = ".capabilities/engineering-quality-skills";
+  const target = ".codex/skills/debug/LICENSE";
+  const source = "files/.codex/skills/debug/LICENSE";
+  for (const path of [target, `${kit}/${source}`, "unrelated.txt"]) write(path, "same bytes");
+  for (const entry of [
+    { target, source: "../../unrelated.txt" },
+    { target: ".codex/skills/../../unrelated.txt", source },
+  ]) {
+    write(`${kit}/manifest.json`, JSON.stringify({ files: [entry] }));
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /outside/);
   }
 });

@@ -45,6 +45,7 @@ Browser-facing implementation needs current web-platform and compatibility guida
 - **Architecture-feedback integration:** review-skill behavior is owned here; `specs/architecture-feedback/spec.md` owns its composition with deterministic source-shape evidence
 - **Web-platform implementation skill:** `.codex/skills/modern-web-guidance/`
 - **Web-platform instruction snapshot:** `GoogleChrome/modern-web-guidance` revision `2b4aa13a72dd47cd135b06ce5abfccd92e19b24f`, published as `1.0.2`. [ADR-072](../../docs/adrs/implemented/ADR-072-adopt-modern-web-guidance-v1.yaml) records the review.
+- **Web-platform command:** `npm run --silent web:guidance -- <operation> ...` owns the package pin and both privacy flags. Silent npm output lets callers read upstream JSON directly.
 - **Web-platform CLI artifact:** telemetry-disabled `modern-web-guidance@1.0.2`, sourced from `GoogleChrome/modern-web-guidance-src` tag `v1.0.2` and commit `f6d9fc30aff7e177e05a555762808b12eee2c950`, with npm integrity `sha512-ksFBCdzMl5xxf7wuF7XQbudQ6El1e2VrO0WzcH/U29NYGNzu0EZjtojkfwzFBSnmenDyl7QIwPCgYvfEmZHr+w==`
 - **Web-platform modernization:** explicit broad repository/directory audits may use `legacy-scan <path> --json`; contextual verification owns findings, and scan coverage and exit status are not quality gates
 - **Web-platform write boundary:** disable file logging on each command; reuse npm's existing cache and operating-system temporary guide files, without repository reports, configuration, or generated skill installation
@@ -135,20 +136,20 @@ Browser-facing implementation needs current web-platform and compatibility guida
 
 ### Verification
 
-- **Skill presence:** `test -f .codex/skills/workers-best-practices/SKILL.md && test -f .codex/skills/wrangler/SKILL.md`
-- **Mirror presence:** `test -f .github/skills/workers-best-practices/SKILL.md && test -f .github/skills/wrangler/SKILL.md`
+- **Distribution and catalog:** run `npm run skill:validate -- --repo` to check the README links and compare the designated distribution files with their canonical skills.
+- **Cloudflare starter:** when pruning skills, retain the Worker best-practices and Wrangler skills in the canonical and GitHub roots while the project still ships the Worker starter.
 - **Pruned bundles:** confirm unused Cloudflare product skills, `sandbox-sdk`, and communication-style suites are absent from repository skill roots
 - **Instruction size:** inspect `wc -w $(rg --files .codex/skills -g SKILL.md)` and review any entrypoint whose growth is not justified by a fragile workflow or safety boundary
-- **Engineering skill refresh:** validate `test-review` and `debug`, verify their capability-kit copies are byte-equivalent, and retain `correctness-review`'s distinct source revision and licenses
-- **Wrangler secret guidance:** validate `wrangler`, compare its GitHub copy, and verify immediate-versus-staged behavior against current Cloudflare secrets documentation without changing account state
+- **Engineering skill refresh:** validate `test-review` and `debug`, and retain `correctness-review`'s distinct source revision and licenses
+- **Wrangler secret guidance:** validate `wrangler` and verify immediate-versus-staged behavior against current Cloudflare secrets documentation without changing account state
 - **Documentation check:** `npm run format:check`
 - **Wayfinder structure:** confirm the skill has valid `name` and `description` frontmatter plus valid `agents/openai.yaml`; run `npm run skill:validate -- .codex/skills/wayfinder` for `SKILL.md` and review UI metadata separately
 - **Specification and TDD structure:** apply the same metadata validation to `.codex/skills/to-spec/` and `.codex/skills/tdd/`
 - **Architecture review structure:** validate `.codex/skills/architecture-review/` metadata and confirm its workflow routes lasting outcomes into architecture docs, ADRs, or specs
 - **Project start structure:** validate `.codex/skills/start-project/` metadata and confirm its workflow is read-only until the exact pruning plan is approved
-- **Modern web structure:** validate `.codex/skills/modern-web-guidance/`, confirm its commands use the CLI artifact pinned above with `DISABLE_TELEMETRY=1` and `ENABLE_FILE_LOGGING=false`, confirm `@latest` is absent, and verify the recorded npm source commit and integrity against registry metadata
+- **Modern web structure:** validate `.codex/skills/modern-web-guidance/`, confirm the `web:guidance` package script runs the reviewed CLI artifact with `DISABLE_TELEMETRY=1` and `ENABLE_FILE_LOGGING=false`, confirm `@latest` is absent, and verify the recorded npm source commit and integrity against registry metadata
 - **Modern web upgrade smoke checks:** exercise search, retrieval (including temporary output), and a scan of both a disposable known-pattern fixture and the intended source directory; confirm the fixture returns contextual rubrics and repository files remain unchanged by CLI invocations
-- **README catalog:** confirm every `.codex/skills/*/SKILL.md` has a corresponding README link and that explicit-only workflows are identified
+- **README catalog:** review descriptions for accuracy and confirm that explicit-only workflows are identified
 
 ### Scenarios
 
@@ -316,7 +317,9 @@ Browser-facing implementation needs current web-platform and compatibility guida
 
 ### Repository-Owned Skill Validation
 
-Use `npm run skill:validate -- <skill-directory>` after creating or updating a skill. The CLI reads only that directory’s `SKILL.md`, prints success and exits 0 for valid input, or reports an error and exits 1 for invalid input, read errors, or incorrect arguments. It writes no files. Its CLI regression tests run through the existing `test:tooling` glob; this adds no automatic skill-discovery gate.
+Use `npm run skill:validate -- <skill-directory>` after creating or updating a skill. The CLI reads only that directory’s `SKILL.md`, prints success and exits 0 for valid input, or reports an error and exits 1 for invalid input, read errors, or incorrect arguments. It writes no files. The fast gate runs the repository mode on the checkout. The existing `test:tooling` suite also exercises failure cases with disposable fixtures.
+
+Repository mode checks the links under the README’s **Agent Skills** heading against the canonical `.codex/skills/*/SKILL.md` files in both directions. An explicit `$skill` link label must point to that skill’s entrypoint. It compares the GitHub entrypoints for `web-perf`, `workers-best-practices`, and `wrangler` when either copy exists. For the engineering-quality-skills and local-ci kits, the manifests identify the distributed files, including licenses. Projects that prune a skill should update its catalog entry and its designated copies together. Skills distributed only through a kit keep their own instructions.
 
 The validator uses directly pinned `yaml` with YAML 1.1 scalar resolution to retain the Python validator’s conventions. It requires mapping frontmatter with string `name` and `description`, permits only `name`, `description`, `license`, `allowed-tools`, and `metadata`, checks trimmed nonempty names for hyphen-case and a 64-character limit, and checks descriptions for a 1024-character limit, angle brackets, and leading TODO scaffolds. For compatibility, blank strings retain the installed validator’s permissive behavior. Standalone body TODO placeholders fail outside fenced examples; inline explanatory mentions remain valid.
 

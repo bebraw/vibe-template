@@ -23,7 +23,7 @@ Copy or merge `files/playwright.config.ts` into `playwright.config.ts`.
 
 Before committing, adapt the config to the target repo:
 
-- update `testMatch` if e2e tests do not live under `src/**/*.e2e.ts`
+- update `testDir` if browser tests live outside `src/` and `testMatch` if their filenames use a different convention
 - update `baseURL` and `webServer.url`
 - update `webServer.command` to start the target app
 - remove `webServer` if the target tests manage their own server

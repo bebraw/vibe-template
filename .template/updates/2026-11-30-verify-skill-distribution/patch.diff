@@ -1,0 +1,367 @@
+diff --git a/.capabilities/quality-gate/files/playwright.config.ts b/.capabilities/quality-gate/files/playwright.config.ts
+index 13579fb..c3d9f68 100644
+--- a/.capabilities/quality-gate/files/playwright.config.ts
++++ b/.capabilities/quality-gate/files/playwright.config.ts
+@@ -1,8 +1,8 @@
+ import { defineConfig } from "@playwright/test";
+
+ export default defineConfig({
+-  testDir: ".",
+-  testMatch: ["src/**/*.e2e.ts"],
++  testDir: "./src",
++  testMatch: "**/*.e2e.ts",
+   fullyParallel: false,
+   workers: 1,
+   use: {
+diff --git a/.capabilities/quality-gate/recipes/playwright.md b/.capabilities/quality-gate/recipes/playwright.md
+index 6b1a757..7cfe9ab 100644
+--- a/.capabilities/quality-gate/recipes/playwright.md
++++ b/.capabilities/quality-gate/recipes/playwright.md
+@@ -23,7 +23,7 @@ Copy or merge `files/playwright.config.ts` into `playwright.config.ts`.
+
+ Before committing, adapt the config to the target repo:
+
+-- update `testMatch` if e2e tests do not live under `src/**/*.e2e.ts`
++- update `testDir` if browser tests live outside `src/` and `testMatch` if their filenames use a different convention
+ - update `baseURL` and `webServer.url`
+ - update `webServer.command` to start the target app
+ - remove `webServer` if the target tests manage their own server
+diff --git a/.codex/skills/modern-web-guidance/SKILL.md b/.codex/skills/modern-web-guidance/SKILL.md
+index 88e8b63..4c34bcc 100644
+--- a/.codex/skills/modern-web-guidance/SKILL.md
++++ b/.codex/skills/modern-web-guidance/SKILL.md
+@@ -12,28 +12,28 @@ Use focused web-platform guidance as implementation input while keeping reposito
+ Search for one browser capability with a short action-oriented English query (for example, "light dismiss dialog"). Omit framework and application names; split distinct concerns into separate queries. If results are weak, rephrase once with the concrete UI or platform term.
+
+ ```bash
+-DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.2 search "<query>"
++npm run --silent web:guidance -- search "<query>"
+ ```
+
+ Retrieve only the most relevant guide IDs:
+
+ ```bash
+-DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.2 retrieve "<id>"
++npm run --silent web:guidance -- retrieve "<id>"
+ ```
+
+ Multiple IDs are appropriate only when the task crosses distinct concerns. Do not retrieve unrelated guides to fill a search gap. When retrieval returns an operating-system temporary file path, read the complete guide there before applying it.
+
+-If the pinned package is unavailable or the topic is uncovered, use current primary web-platform documentation and state the fallback; never substitute a moving version or enable telemetry. Keep file logging disabled. Do not run upstream installation, update, or configuration commands over this adapted skill. Normal invocations use npm's existing cache and may create temporary guide files; use a disposable npm cache for upgrade verification, with no repository reports or configuration files.
++Use the repository command for search, retrieval, and scanning. It pins the reviewed CLI and disables telemetry and file logging. If the package is unavailable or the topic is uncovered, use current primary web-platform documentation and state the fallback. Use the template’s update process for changes to this adapted skill. Upstream installation, update, and configuration commands can overwrite it. Normal invocations use npm’s existing cache and may create temporary guide files. Use a disposable npm cache for upgrade verification.
+
+ ## Modernization Audit
+
+ Use the scanner only for an explicit broad modernization or legacy-pattern audit of a repository or directory. For a specific feature or component, use focused retrieval instead.
+
+ ```bash
+-DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.2 legacy-scan "<path>" --json
++npm run --silent web:guidance -- legacy-scan "<path>" --json
+ ```
+
+-Inspect each candidate in context against its `keepWhen` / `dropWhen` rubric. Drop false positives, vendor code, and intentional fallbacks. Report verified findings and the intended changes; an audit-only request stops at the report. When modernization is authorized, retrieve the finding's guide with the pinned command above (not the unpinned `retrieveCommand` emitted in JSON), preserve browser fallbacks, implement within scope, and rerun the scan plus relevant project checks.
++Inspect each candidate in context against its `keepWhen` / `dropWhen` rubric. Drop false positives, vendor code, and intentional fallbacks. For an audit-only request, stop after reporting the verified findings and intended changes. When modernization is authorized, pass the finding’s guide ID to the repository’s retrieve command. Ignore the unpinned `retrieveCommand` emitted in JSON. Preserve browser fallbacks, implement within scope, and rerun the scan plus relevant project checks.
+
+ The scanner covers only a subset of guides and skips docs and tests by default. No findings is not a comprehensive audit, and exit status 0 does not mean no findings. Do not add it as a CI gate or change safe code merely to clear retained matches.
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index b91f433..1558058 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -37,7 +37,6 @@ jobs:
+           test -f package.json
+           test -f package-lock.json
+           test -f .dev.vars.example
+-          git diff --check
+
+       - name: Set up Node.js
+         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+diff --git a/package.json b/package.json
+index 3a8d02d..0930114 100644
+--- a/package.json
++++ b/package.json
+@@ -40,7 +40,7 @@
+     "quality:affected": "node ./scripts/run-affected-guardrails.mjs",
+     "quality:gate": "node ./scripts/run-quality-gate.mjs",
+     "quality:gate:deep": "node ./scripts/run-quality-gate.mjs --deep",
+-    "quality:gate:fast": "npm run format:check && npm run lint && npm run typecheck && npm run quality:structure && npm run worker:client-guard && npm run worker:node-import-guard && npm run test:tooling && npm run security:audit && npm run test:coverage",
++    "quality:gate:fast": "npm run format:check && npm run lint && npm run typecheck && npm run quality:structure && npm run skill:validate -- --repo && npm run worker:client-guard && npm run worker:node-import-guard && npm run test:tooling && npm run security:audit && npm run test:coverage",
+     "quality:structure": "node ./scripts/check-source-shape.mjs",
+     "security:audit": "npm audit --omit=dev --audit-level high",
+     "skill:validate": "node ./scripts/validate-skill.mjs",
+@@ -49,6 +49,7 @@
+     "test:coverage": "node ./scripts/run-coverage-gate.mjs",
+     "test:tooling": "node --test scripts/*.test.mjs",
+     "typecheck": "node ./node_modules/typescript-7/bin/tsc --noEmit",
++    "web:guidance": "cd \"$INIT_CWD\" && DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.2",
+     "worker:client-guard": "node ./scripts/assert-no-worker-client-scripts.mjs",
+     "worker:node-import-guard": "node ./scripts/assert-no-worker-node-imports.mjs"
+   },
+diff --git a/playwright.config.ts b/playwright.config.ts
+index 13579fb..46e43b9 100644
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -1,8 +1,10 @@
+ import { defineConfig } from "@playwright/test";
+
+ export default defineConfig({
+-  testDir: ".",
+-  testMatch: ["src/**/*.e2e.ts"],
++  projects: [
++    { name: "starter", testDir: "./src", testMatch: "**/*.e2e.ts" },
++    { name: "browser-static-assets", testDir: "./.capabilities/browser-static-assets/files/src", testMatch: "browser-entry.e2e.ts" },
++  ],
+   fullyParallel: false,
+   workers: 1,
+   use: {
+diff --git a/scripts/run-affected-guardrails.mjs b/scripts/run-affected-guardrails.mjs
+index 7047bb7..2ecb1b3 100644
+--- a/scripts/run-affected-guardrails.mjs
++++ b/scripts/run-affected-guardrails.mjs
+@@ -16,6 +16,9 @@ runOxlint(affectedFiles);
+ runJavaScriptSyntaxCheckWhenNeeded(affectedFiles);
+ runTypecheckWhenNeeded(affectedFiles);
+ runSourceShapeCheckWhenNeeded(affectedFiles);
++if (affectedFiles.some(affectsSkillDistribution)) {
++  run(repoRoot, "npm", ["run", "skill:validate", "--", "--repo"]);
++}
+ runWorkerClientGuard(affectedFiles);
+ runWorkerNodeImportGuard(affectedFiles);
+ runAuditWhenNeeded(affectedFiles);
+@@ -123,6 +126,16 @@ function affectsTypecheck(file) {
+   );
+ }
+
++function affectsSkillDistribution(file) {
++  return (
++    file === "README.md" ||
++    file === "scripts/validate-skill.mjs" ||
++    file.startsWith(".codex/skills/") ||
++    file.startsWith(".github/skills/") ||
++    /^\.capabilities\/(?:engineering-quality-skills|local-ci)\/(?:manifest\.json$|files\/\.codex\/skills\/)/.test(file)
++  );
++}
++
+ function affectsJavaScriptSyntax(file) {
+   return /\.(?:js|jsx|mjs|cjs)$/.test(file);
+ }
+diff --git a/scripts/validate-skill.mjs b/scripts/validate-skill.mjs
+index 27f6c96..2e8106d 100644
+--- a/scripts/validate-skill.mjs
++++ b/scripts/validate-skill.mjs
+@@ -1,5 +1,5 @@
+-import { readFileSync } from "node:fs";
+-import { join } from "node:path";
++import { existsSync, globSync, readFileSync, realpathSync } from "node:fs";
++import { join, sep } from "node:path";
+ import { isMap, parseDocument } from "yaml";
+
+ function validate(content) {
+@@ -51,13 +51,90 @@ function validateBody(body) {
+   }
+ }
+
++async function validateCatalog(skills) {
++  const { parsers } = await import("prettier/plugins/markdown");
++  const { children } = parsers.markdown.parse(readFileSync("README.md", "utf8"), {});
++  const definitions = new Map(children.filter((node) => node.type === "definition").map((node) => [node.identifier, node.url]));
++  const linked = new Set();
++  let inCatalog = false;
++
++  function visit(node) {
++    if (node.type === "link" || node.type === "linkReference") {
++      const url = node.url ?? definitions.get(node.identifier);
++      const path = url?.split("#")[0].replace(/^\.\//, "");
++      const label = node.children.length === 1 ? node.children[0].value : "";
++      if (/^\$[a-z0-9-]+$/.test(label) && path !== `.codex/skills/${label.slice(1)}/SKILL.md`) {
++        throw new Error(`README.md skill catalog entry ${label} links to ${url}`);
++      }
++      if (path?.startsWith(".codex/skills/")) {
++        if (!skills.has(path)) throw new Error(`README.md skill catalog has an invalid destination: ${url}`);
++        linked.add(path);
++      }
++    }
++    node.children?.forEach(visit);
++  }
++
++  for (const node of children) {
++    if (node.type === "heading" && node.depth <= 2) {
++      inCatalog = node.depth === 2 && node.children[0]?.value === "Agent Skills";
++    } else if (inCatalog) {
++      visit(node);
++    }
++  }
++  for (const path of skills) {
++    if (!linked.has(path)) throw new Error(`README.md skill catalog must link to ${path}`);
++  }
++}
++
++async function validateRepository() {
++  const skills = new Set(globSync(".codex/skills/*/SKILL.md"));
++  for (const file of skills) {
++    try {
++      validate(readWithin(".codex/skills", file).toString("utf8"));
++    } catch (error) {
++      throw new Error(`${file}: ${error.message}`);
++    }
++  }
++  await validateCatalog(skills);
++  for (const name of ["web-perf", "workers-best-practices", "wrangler"]) {
++    const canonical = `.codex/skills/${name}/SKILL.md`;
++    const mirror = `.github/skills/${name}/SKILL.md`;
++    if (skills.has(canonical) || existsSync(mirror)) compareCopy(canonical, mirror, ".github/skills");
++  }
++
++  for (const kit of [".capabilities/engineering-quality-skills", ".capabilities/local-ci"]) {
++    if (!existsSync(kit)) continue;
++    const manifest = JSON.parse(readWithin(".capabilities", join(kit, "manifest.json")).toString("utf8"));
++    for (const { source, target } of manifest.files) {
++      if (target.startsWith(".codex/skills/")) compareCopy(target, join(kit, source), kit);
++    }
++  }
++}
++
++function compareCopy(canonical, mirror, mirrorRoot) {
++  if (!readWithin(".codex/skills", canonical).equals(readWithin(mirrorRoot, mirror))) {
++    throw new Error(`${mirror} differs from ${canonical}`);
++  }
++}
++
++function readWithin(root, file) {
++  const path = realpathSync.native(file);
++  if (!path.startsWith(realpathSync.native(root) + sep)) throw new Error(`${file} resolves outside ${root}`);
++  return readFileSync(path);
++}
++
+ if (process.argv.length !== 3) {
+-  console.error("Usage: node scripts/validate-skill.mjs <skill_directory>");
++  console.error("Usage: node scripts/validate-skill.mjs <skill_directory> | --repo");
+   process.exitCode = 1;
+ } else {
+   try {
+-    validate(readFileSync(join(process.argv[2], "SKILL.md"), "utf8"));
+-    console.log("Skill is valid!");
++    if (process.argv[2] === "--repo") {
++      await validateRepository();
++      console.log("Repository skills are valid!");
++    } else {
++      validate(readFileSync(join(process.argv[2], "SKILL.md"), "utf8"));
++      console.log("Skill is valid!");
++    }
+   } catch (error) {
+     console.error(error instanceof Error ? error.message : String(error));
+     process.exitCode = 1;
+diff --git a/scripts/validate-skill.test.mjs b/scripts/validate-skill.test.mjs
+index 7454fe5..97cffe8 100644
+--- a/scripts/validate-skill.test.mjs
++++ b/scripts/validate-skill.test.mjs
+@@ -1,8 +1,8 @@
+ import assert from "node:assert/strict";
+ import { spawnSync } from "node:child_process";
+-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
++import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+ import { tmpdir } from "node:os";
+-import { join } from "node:path";
++import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+ import test from "node:test";
+
+@@ -79,3 +79,98 @@ test("reports usage for missing or excess arguments", () => {
+     assert.match(result.stderr, /Usage:/);
+   }
+ });
++
++function repository(t) {
++  const cwd = mkdtempSync(join(tmpdir(), "validate-skill-repo-"));
++  t.after(() => rmSync(cwd, { recursive: true, force: true }));
++  const write = (path, value) => {
++    mkdirSync(join(cwd, dirname(path)), { recursive: true });
++    writeFileSync(join(cwd, path), value);
++  };
++  write(".codex/skills/wrangler/SKILL.md", skill());
++  write(".github/skills/wrangler/SKILL.md", skill());
++  write("README.md", "## Agent Skills\n\n- [Wrangler](.codex/skills/wrangler/SKILL.md)\n");
++  return { cwd, write, check: () => spawnSync(process.execPath, [cli, "--repo"], { cwd, encoding: "utf8" }) };
++}
++
++test("checks the retained repository skills against the README catalog", (t) => {
++  const { check, write } = repository(t);
++  const valid = check();
++  assert.equal(valid.status, 0, valid.stderr);
++  write(
++    "README.md",
++    "## Agent Skills\n\n`[Wrangler](.codex/skills/wrangler/SKILL.md)`\n\n## Other\n\n[Wrangler](.codex/skills/wrangler/SKILL.md)",
++  );
++  const missing = check();
++  assert.equal(missing.status, 1);
++  assert.match(missing.stderr, /README\.md.*wrangler/);
++});
++
++test("rejects a stale catalog destination after a skill is pruned", (t) => {
++  const { check, write } = repository(t);
++  write("README.md", "## Agent Skills\n\n[Wrangler](.codex/skills/wrangler/SKILL.md) and [old](.codex/skills/old/SKILL.md)");
++  const result = check();
++  assert.equal(result.status, 1);
++  assert.match(result.stderr, /README\.md.*old\/SKILL\.md/);
++});
++
++test("rejects a catalog entry that names a different skill than its link destination", (t) => {
++  const { check, write } = repository(t);
++  write(".codex/skills/example/SKILL.md", skill());
++  write("README.md", "## Agent Skills\n\n[`$wrangler`](.codex/skills/example/SKILL.md) and [`$example`](.codex/skills/wrangler/SKILL.md)");
++  const result = check();
++  assert.equal(result.status, 1);
++  assert.match(result.stderr, /README\.md.*\$wrangler.*example/);
++});
++
++test("checks each designated GitHub entry point and allows pruning the skill with its mirror", (t) => {
++  const { check, cwd, write } = repository(t);
++  const mirror = ".github/skills/wrangler/SKILL.md";
++  write(mirror, skill(undefined, "Changed elsewhere"));
++  const drift = check();
++  assert.equal(drift.status, 1);
++  assert.ok(drift.stderr.includes(mirror), drift.stderr);
++
++  rmSync(join(cwd, ".github"), { recursive: true });
++  const missing = check();
++  assert.equal(missing.status, 1);
++  assert.ok(missing.stderr.includes(mirror), missing.stderr);
++
++  rmSync(join(cwd, ".codex"), { recursive: true });
++  write("README.md", "# Project\n");
++  const pruned = check();
++  assert.equal(pruned.status, 0, pruned.stderr);
++});
++
++test("checks the shipped files declared by a retained skill kit, including its licenses", (t) => {
++  const { check, write } = repository(t);
++  const kit = ".capabilities/engineering-quality-skills";
++  const target = ".codex/skills/debug/LICENSE";
++  const source = "files/.codex/skills/debug/LICENSE";
++  write(`${kit}/manifest.json`, JSON.stringify({ files: [{ source, target }] }));
++  write(target, "canonical license");
++  write(`${kit}/${source}`, "changed license");
++  const drift = check();
++  assert.equal(drift.status, 1);
++  assert.ok(drift.stderr.includes(`${kit}/${source}`), drift.stderr);
++  write(`${kit}/${source}`, "canonical license");
++  const valid = check();
++  assert.equal(valid.status, 0, valid.stderr);
++});
++
++test("refuses manifest paths that escape the canonical skills or kit directory", (t) => {
++  const { check, write } = repository(t);
++  const kit = ".capabilities/engineering-quality-skills";
++  const target = ".codex/skills/debug/LICENSE";
++  const source = "files/.codex/skills/debug/LICENSE";
++  for (const path of [target, `${kit}/${source}`, "unrelated.txt"]) write(path, "same bytes");
++  for (const entry of [
++    { target, source: "../../unrelated.txt" },
++    { target: ".codex/skills/../../unrelated.txt", source },
++  ]) {
++    write(`${kit}/manifest.json`, JSON.stringify({ files: [entry] }));
++    const result = check();
++    assert.equal(result.status, 1);
++    assert.match(result.stderr, /outside/);
++  }
++});

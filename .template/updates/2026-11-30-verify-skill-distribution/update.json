@@ -1,0 +1,18 @@
+{
+  "id": "2026-11-30-verify-skill-distribution",
+  "title": "Verify skill distribution, centralize web guidance and trim duplicate checks",
+  "status": "implemented",
+  "risk": "low",
+  "adrs": ["docs/adrs/implemented/ADR-082-automate-skill-distribution-checks.yaml"],
+  "touches": [
+    ".github/workflows/ci.yml",
+    "playwright.config.ts",
+    ".capabilities/quality-gate/",
+    "package.json",
+    "scripts/run-affected-guardrails.mjs",
+    "scripts/validate-skill.mjs",
+    "scripts/validate-skill.test.mjs",
+    ".codex/skills/modern-web-guidance/SKILL.md"
+  ],
+  "checks": ["npm run skill:validate -- --repo", "npm run quality:gate", "npm run ci:local"]
+}

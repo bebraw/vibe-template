@@ -221,10 +221,12 @@ The baseline quality gate runs the fast gate, Playwright browser tests, and exec
 
 ## Skill Validation
 
-After creating or updating a skill, run:
+Validate a single skill’s frontmatter and check for unfinished placeholders by passing its directory.
 
 ```bash
 npm run skill:validate -- .codex/skills/modern-web-guidance
 ```
 
-The repository-owned validator uses the existing Node setup and pinned `yaml` dev dependency; PyYAML is unnecessary. It checks `SKILL.md` frontmatter and unfinished placeholders. Review `agents/openai.yaml` and behavioral quality separately. Tests use disposable OS temporary directories and remove them afterward; the validator creates no artifacts. Run its CLI regression tests with `node --test scripts/validate-skill.test.mjs` (also included in `npm run test:tooling`).
+Run `npm run skill:validate -- --repo` after changing the README skill catalog or a distributed skill. The fast gate runs this read-only check on the checkout. To exercise the validator itself, run `node --test scripts/validate-skill.test.mjs`. Review UI metadata and skill behavior separately.
+
+For a browser-platform question, use `npm run --silent web:guidance -- search "light dismiss dialog"`. The same command accepts `retrieve` and `legacy-scan`. The package script owns the reviewed version and disables telemetry and file logging. [Modern Web Guidance](../.codex/skills/modern-web-guidance/SKILL.md)
