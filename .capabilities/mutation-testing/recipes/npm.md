@@ -35,6 +35,8 @@ If the target repo wants explicit local mutation feedback, add a deep gate witho
 
 Adapt the quality-gate command to the target repo's existing browser or integration checks.
 
+For faster local feedback, install `oxmutate@2.19.1` as an exact development dependency, copy `files/scripts/run-mutation-feedback.mjs` to `scripts/run-mutation-feedback.mjs` and add the optional `mutation:feedback` script from the manifest. From a Git working tree, it runs the current tracked and nonignored untracked files in a temporary directory using the installed dependencies. This keeps oxmutate’s rollback away from concurrent edits. Stryker owns the CI score because it rejects type-invalid mutants before running tests.
+
 ## Files
 
 Copy or merge:

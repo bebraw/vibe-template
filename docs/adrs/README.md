@@ -146,6 +146,9 @@ History [ADR-022](implemented/ADR-022-add-mutation-testing-gate.yaml) → [ADR-0
 | [ADR-076](./implemented/ADR-076-pilot-typed-adr-rules.yaml)                              | Implemented | Track local mutation-test scheduling as a versioned rule across implemented decisions.            |
 | [ADR-077](./implemented/ADR-077-store-decisions-in-yaml.yaml)                            | Implemented | Store decisions in standalone YAML and provide a one-time Markdown migration.                     |
 | [ADR-078](./implemented/ADR-078-keep-product-rules-with-the-project.yaml)                | Implemented | Keep project-specific rule questions and answers in the project that owns the policy.             |
+| [ADR-079](./implemented/ADR-079-install-capability-fixtures-with-pnpm.yaml)              | Implemented | Install disposable capability fixtures with pinned pnpm and keep npm for the root project.        |
+| [ADR-080](./implemented/ADR-080-use-prettier-fast-cli-for-full-checks.yaml)              | Implemented | Run full formatting checks with Prettier's bundled fast CLI.                                      |
+| [ADR-081](./implemented/ADR-081-offer-local-mutation-feedback.yaml)                      | Implemented | Offer fast local mutation feedback and keep Stryker as the CI authority.                          |
 
 ## Creating A New ADR
 

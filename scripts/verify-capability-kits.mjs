@@ -328,11 +328,11 @@ export async function verifyCapabilityKits({ log = console.log, mode = "fast", r
   }
 
   for (const fixtureCase of selectFixtureCases(mode)) {
-    await verifyCapabilityKit({ ...fixtureCase, log, mode, packageManager: packageJson.packageManager, root, toolchain });
+    await verifyCapabilityKit({ ...fixtureCase, log, mode, pnpmVersion: packageJson.devDependencies.pnpm, root, toolchain });
   }
 }
 
-async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, packageManager, root, toolchain }) {
+async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, pnpmVersion, root, toolchain }) {
   const definition = fixtureDefinitions[fixtureName];
   const kits = await Promise.all(
     capabilityNames.map(async (capabilityName) => {
@@ -356,10 +356,11 @@ async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, pa
       dependencies: collectFixtureDependencies(manifest, toolchain),
       fixtureRoot: temporaryRoot,
       manifest,
-      packageManager,
+      pnpmVersion,
       root,
     });
-    await runFixtureCommand("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false"], temporaryRoot);
+    const installer = path.join(root, "node_modules", "pnpm", "bin", "pnpm.mjs");
+    await runFixtureCommand(process.execPath, [installer, "install", "--ignore-scripts", "--lockfile=false"], temporaryRoot);
 
     const binaryRoot = path.join(temporaryRoot, "node_modules", ".bin");
     if (definition.runBuild) {
@@ -406,12 +407,12 @@ async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, pa
   }
 }
 
-export async function writeFixtureFiles({ definition, dependencies, fixtureRoot, manifest, packageManager, root }) {
+export async function writeFixtureFiles({ definition, dependencies, fixtureRoot, manifest, pnpmVersion, root }) {
   const fixturePackage = {
     name: "capability-verification-fixture",
     private: true,
     type: "module",
-    packageManager,
+    packageManager: `pnpm@${pnpmVersion}`,
     devDependencies: dependencies,
     scripts: { ...manifest.scripts, ...definition.packageScripts },
   };

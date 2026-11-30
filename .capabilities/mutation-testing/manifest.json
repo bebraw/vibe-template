@@ -7,6 +7,9 @@
       "@stryker-mutator/core": "10.1.1",
       "@stryker-mutator/typescript-checker": "10.1.1",
       "@stryker-mutator/vitest-runner": "10.1.1"
+    },
+    "optionalDev": {
+      "oxmutate": "2.19.1"
     }
   },
   "scripts": {
@@ -14,6 +17,7 @@
     "mutation:incremental": "stryker run --incremental"
   },
   "optionalScripts": {
+    "mutation:feedback": "node ./scripts/run-mutation-feedback.mjs",
     "quality:gate:deep": "npm run quality:gate && npm run mutation:incremental"
   },
   "files": [
@@ -21,6 +25,21 @@
       "source": "files/stryker.config.mjs",
       "target": "stryker.config.mjs",
       "mode": "copy-or-merge"
+    }
+  ],
+  "optionalSteps": [
+    {
+      "name": "local-mutation-feedback",
+      "when": "The target repo wants faster local mutation feedback between Stryker runs.",
+      "prompt": "Do you want to add the optional oxmutate feedback command?",
+      "recipe": "recipes/npm.md",
+      "files": [
+        {
+          "source": "files/scripts/run-mutation-feedback.mjs",
+          "target": "scripts/run-mutation-feedback.mjs",
+          "mode": "copy"
+        }
+      ]
     }
   ],
   "docs": [

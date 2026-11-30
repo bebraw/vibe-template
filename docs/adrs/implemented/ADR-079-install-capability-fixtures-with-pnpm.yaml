@@ -1,0 +1,16 @@
+adrSchema: 1
+id: ADR-079
+title: Install disposable capability fixtures with pnpm
+status: implemented
+date: 2026-11-30
+amends:
+  - ADR-056
+context: |-
+  The verifier installs four independent Workers, then installs the standard adopter again for browser tests. A warm-store install of the Workers AI fixture took 0.23–0.36 seconds with pnpm 12.25.0 and 3.17–4.04 seconds with npm 11.19.1 on the supported macOS host.
+decision: |-
+  Pin pnpm in the root development toolchain and use it to install each disposable fixture from its composed manifest. Keep the fixture dependency trees private. Use npm and the committed npm lockfile for the template, GitHub jobs and Local CI's prewarmed root install.
+trigger: The capability installation trials identified repeated installation as a substantial part of verification time.
+consequences: |-
+  Each fixture can reuse package data from the pnpm store and still has to build and pass its own checks. A clean runner incurs the cost of populating the store. The root lockfile also carries the pinned installer.
+alternatives: |-
+  npm with `--prefer-offline` took about 2.9 seconds in the same warm-store test. A repository-wide pnpm migration would also change the lockfile and the warmed root dependency layout used by Local CI. [Earlier migration](ADR-013-return-to-npm-for-agent-ci-compatibility.yaml)

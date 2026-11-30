@@ -120,6 +120,16 @@ test("refuses manifest paths that escape the kit or fixture", async () => {
   );
 });
 
+test("declares the repository-pinned pnpm as the package manager of the generated fixture", async (context) => {
+  const fixtureRoot = await mkdtemp(path.join(os.tmpdir(), "capability-package-manager-"));
+  context.after(() => rm(fixtureRoot, { force: true, recursive: true }));
+
+  await writeFixtureFiles({ definition: {}, dependencies: {}, fixtureRoot, manifest: {}, pnpmVersion: "12.1.0", root: fixtureRoot });
+
+  const fixture = JSON.parse(await readFile(path.join(fixtureRoot, "package.json"), "utf8"));
+  assert.equal(fixture.packageManager, "pnpm@12.1.0");
+});
+
 test("writes a test-only Wrangler config without omitted remote bindings", async (context) => {
   const temporaryRoot = await mkdtemp(path.join(os.tmpdir(), "capability-wrangler-test-config-"));
   context.after(async () => await rm(temporaryRoot, { force: true, recursive: true }));
@@ -136,7 +146,7 @@ test("writes a test-only Wrangler config without omitted remote bindings", async
     dependencies: {},
     fixtureRoot: temporaryRoot,
     manifest: { scripts: {}, wrangler: { vars: { AI_MODEL: "test-model" } } },
-    packageManager: "npm@11.19.1",
+    pnpmVersion: "12.1.0",
     root: temporaryRoot,
   });
 

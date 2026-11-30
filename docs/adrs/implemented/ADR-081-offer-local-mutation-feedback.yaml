@@ -1,0 +1,14 @@
+adrSchema: 1
+id: ADR-081
+title: Offer oxmutate for local mutation feedback
+status: implemented
+date: 2026-11-30
+context: |-
+  On the template's 67 mutants, a two-worker local run took 2.70 seconds with oxmutate and 35.87 seconds with Stryker. Fifteen mutants that Stryker rejected during TypeScript checking were counted as killed by oxmutate. In a trial on the checkout, oxmutate’s disk guard restored a concurrent edit to a tracked test file.
+decision: |-
+  Expose `npm run mutation:feedback` as an optional developer command. Run the pinned oxmutate release in a disposable copy of the current working files, reuse installed dependencies, read the existing Stryker config, request compatible mutations, select two workers and print the report to the terminal. The full GitHub gate and incremental deep gate use Stryker.
+trigger: The user requested fast local mutation feedback while retaining the CI mutation policy.
+consequences: |-
+  Developers can inspect survivors while continuing to edit the checkout. The temporary copy is removed after the run. Scores from the two tools can differ. oxmutate 2.19.1 requires an integer worker count when reading this project's percentage-based Stryker concurrency setting.
+alternatives: |-
+  A full replacement would change the meaning of the enforced score. Keeping Stryker alone would preserve one tool to maintain but lose the measured reduction in local feedback time.

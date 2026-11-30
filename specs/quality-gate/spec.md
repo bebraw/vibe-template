@@ -39,7 +39,7 @@ The template needs a verification baseline that stays strict enough for end-to-e
 - **Dependency direction:** orchestration scripts may invoke pinned development tools; runtime `src/` code must not depend on quality tooling
 - **Fast gate:** `npm run quality:gate:fast`
 - **Formatting scope:** project-owned code and documentation, excluding duplicated or vendored skill material listed in `.prettierignore`
-- **Formatting cache:** content-based Prettier cache at ignored `.cache/prettier`
+- **Formatting cache:** Prettier's fast CLI caches the full check by content at ignored `.cache/prettier`. The affected-file check uses the standard CLI to reject explicitly named symlinks.
 - **Correctness lint:** `npm run lint`
 - **Affected guardrails:** `npm run quality:affected`
 - **Browser gate:** `npm run e2e`, covering both the root Playwright baseline and the synthetic standard-adopter Playwright flow
@@ -55,6 +55,7 @@ The template needs a verification baseline that stays strict enough for end-to-e
 - **Fallow semantic policy:** best-effort type-aware analysis with exact-version packaged companion
 - **Full mutation gate:** `npm run mutation`
 - **Incremental mutation gate:** `npm run mutation:incremental`
+- **Local mutation feedback:** `npm run mutation:feedback` runs oxmutate with two workers on a temporary copy of the current working files and prints findings to the terminal. It uses the configured Stryker source scope. Concurrent edits in the checkout must survive the run. Stryker owns the mutation score used by CI and the deep gate.
 - **Local verification vocabulary:** `gateTerms` names the baseline and deep gates. `localCi` names the workflow replay command and the cases used to decide when it is required. Both feed the [typed ADR rules](../adr-rules/spec.md).
 - **Local gate progress:** named phase transitions plus a 30-second elapsed-time heartbeat while a phase is running
 - **Local workflow:** `npm run ci:local`
@@ -82,7 +83,7 @@ The template needs a verification baseline that stays strict enough for end-to-e
 - **Worker Node-import guard:** `scripts/assert-no-worker-node-imports.mjs`
 - **Codebase diagnostics config:** `.fallowrc.json`
 - **Mutation config:** `stryker.config.mjs`
-- **Local mutation concurrency:** 50% of available parallelism
+- **Local Stryker concurrency:** 50% of available parallelism
 - **GitHub mutation concurrency:** 100% of available parallelism
 - **Readiness baseline:** `npm run quality:gate` for non-documentation changes
 - **Local workflow requirement:** `npm run ci:local` for changes to GitHub Actions workflows, package metadata or dependency installation, build or container setup, browser CI setup, and explicit full PR or release readiness checks

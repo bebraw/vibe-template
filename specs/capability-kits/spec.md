@@ -109,7 +109,7 @@ The template is useful both as a starter repo and as a source of specific practi
 - The Local CI kit must configure structured lifecycle output alongside quiet rendering so agents can monitor local workflow progress without animated terminal output.
 - The Local CI kit must rely on current Local CI warm-cache serialization instead of reintroducing a repo-local install-lock pattern for npm workflows.
 - The quality-gate kit must keep the coverage gate script aligned with `scripts/run-coverage-gate.mjs`.
-- The mutation-testing kit must keep its Stryker config aligned with `stryker.config.mjs`.
+- The mutation-testing kit must keep its Stryker config aligned with `stryker.config.mjs`. Projects can opt into the isolated oxmutate command for local feedback.
 - The pre-push quality-gate kit must keep the hook setup aligned with `.githooks/pre-push` and `scripts/setup-git-hooks.mjs`, preserving and warning about any different existing Git hook path.
 - The README screenshot kit owns its copyable screenshot script because the template baseline no longer ships that script; the Lighthouse kit must keep its script aligned with `scripts/run-lighthouse.mjs` and audit performance, accessibility, best practices, and SEO.
 - The website baseline kit must separate universal browser requirements from public-site and feature-dependent requirements, and must keep emerging agent-readiness conventions opt-in.
@@ -135,6 +135,7 @@ The template is useful both as a starter repo and as a source of specific practi
 - Deployment Safety must append `--env` consistently to preview, status, promotion, and rollback when `WORKER_ENVIRONMENT` contains a validated lowercase environment name.
 - Deployment Safety must document that preview URLs are public unless protected, preview logs are unavailable, preview requests may reach production bindings, and connected resources are not rolled back with code.
 - Reusable follow-up changes to a capability kit must add or update a `.template/updates/` pack in the same change set.
+- Each disposable Worker declares and uses the root-pinned pnpm version for its install. The verifier disables install scripts and lockfile creation. Fixtures share pnpm’s package store and each has a private dependency tree. The template root and published npm recipes continue to use npm.
 - Executable verification must reject manifest paths outside the kit or fixture, reject toolchain version conflicts, remove temporary Workers after each run, and fail when generated bindings, type checking, kit tests, or composed starter/browser builds fail.
 - Each executable kit manifest must declare the exact development dependencies required by its copied tests; another kit or the root repository must not satisfy undeclared test dependencies accidentally.
 - A kit that commits `worker-configuration.d.ts` must include `npm run types:check` in its normal verification contract, and executable verification must prove the freshly generated declaration is stable.

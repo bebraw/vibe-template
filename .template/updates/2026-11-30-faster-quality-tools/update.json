@@ -1,0 +1,22 @@
+{
+  "id": "2026-11-30-faster-quality-tools",
+  "title": "Speed up formatting checks, fixture installs and local mutation feedback",
+  "status": "implemented",
+  "risk": "low",
+  "adrs": [
+    "docs/adrs/implemented/ADR-079-install-capability-fixtures-with-pnpm.yaml",
+    "docs/adrs/implemented/ADR-080-use-prettier-fast-cli-for-full-checks.yaml",
+    "docs/adrs/implemented/ADR-081-offer-local-mutation-feedback.yaml"
+  ],
+  "touches": [
+    "package.json",
+    "package-lock.json",
+    ".capabilities/mutation-testing/",
+    ".capabilities/quality-gate/",
+    "scripts/run-mutation-feedback.mjs",
+    "scripts/run-mutation-feedback.test.mjs",
+    "scripts/verify-capability-kits.mjs",
+    "scripts/verify-capability-kits.test.mjs"
+  ],
+  "checks": ["npm run quality:gate", "npm run ci:local", "npm run mutation:feedback"]
+}

@@ -44,7 +44,7 @@ docker pull ghcr.io/actions/actions-runner:latest
 npm run ci:local
 ```
 
-Run this early enough to resolve registry, browser-download, Docker, authentication, and pinned-runtime failures before the session. These commands populate normal npm, Playwright, Docker, and Local CI caches; they do not create a lecture-specific application surface in the template.
+Run this early enough to resolve registry, browser-download, Docker, authentication, and pinned-runtime failures before the session. These commands populate normal npm, pnpm, Playwright, Docker, and Local CI caches; they do not create a lecture-specific application surface in the template.
 
 If local CI fails with `No such image: ghcr.io/actions/actions-runner:latest`, pull that image manually and re-run the workflow.
 
@@ -68,6 +68,7 @@ If Local CI warns with `No such remote 'origin'`, add `GITHUB_REPO=owner/repo` t
 - Run the unit coverage gate with `npm run test:coverage`.
 - Run full mutation tests with `npm run mutation`.
 - Run incremental mutation tests with `npm run mutation:incremental`.
+- Run `npm run mutation:feedback` for a quick local list of surviving mutations. oxmutate runs against a disposable copy of the current checkout, including uncommitted source and tests. It uses two workers and prints its results to the terminal. Its score can count type-invalid mutants as killed. Use Stryker for the CI score.
 - Run the deployment readiness preflight with `npm run preflight`.
 - Run TypeScript checks with `npm run typecheck`.
 - Run Lighthouse with `LIGHTHOUSE_URL=http://127.0.0.1:8787 LIGHTHOUSE_SERVER_COMMAND="npm run dev" npm run lighthouse`.
@@ -130,7 +131,7 @@ Vitest and its coverage providers are aligned at `5.1.2`; the Room State kit's `
 
 Oxlint provides the baseline JavaScript and TypeScript correctness lint. `npm run lint` uses Oxlint's default rules, treats warnings as failures, and stays separate from both Prettier formatting and TypeScript project checking. The affected-file guardrail scopes Oxlint to changed JavaScript and TypeScript files during iteration and pre-push checks.
 
-`npm run format:check` enables Prettier's content-based cache at `.cache/prettier`. Repeated checks skip unchanged files while content hashing keeps the result safe across branch switches and timestamp changes. The cache is disposable, ignored local state; remove it when measuring a cold formatting run. CI does not restore this cache, so every clean runner still performs a cold check.
+`npm run format:check` uses Prettier's experimental fast CLI with a content cache at `.cache/prettier`. It checks the same project-owned files on a cold run and detects content changes even when timestamps match. The affected-file check uses the standard CLI, which rejects explicitly named symlinks. The copyable quality-gate kit runs its fast CLI check without a cache.
 
 Prettier formats project-owned code and documentation. The committed `.prettierignore` excludes duplicated `.github/skills/` content and vendored `.codex/skills/**/references/` material so the fast gate does not repeatedly format externally maintained skill documentation. Project-owned skill entry points remain in the formatting baseline.
 
@@ -216,7 +217,7 @@ Use this expectation for routine changes:
 - `npm run ci:local` should also pass when the change is workflow-sensitive or the user asks for full PR or release readiness.
 - When configured, the repo-managed `pre-push` hook runs `npm run quality:affected` automatically, so pushes stop locally when affected guardrails are already red.
 
-The baseline quality gate runs the fast gate, Playwright browser tests, and executable capability-kit verification. The capability phase copies each supported kit into its own operating-system temporary Worker, installs only its manifest-declared test dependencies plus the repository-pinned verification toolchain, generates binding types, type-checks, runs the kit tests, and removes the fixture. It therefore requires npm registry access, but writes no generated application files into the repository. The explicit `quality:gate:deep` command adds incremental mutation testing for local assertion-strength feedback. Both commands print named phase transitions and an elapsed-time heartbeat every 30 seconds while a phase is still running, while preserving each child command's live output. GitHub Actions runs separate fast, browser, and full mutation jobs, with repository-shape validation and capability verification included in the fast job. Local CI runs should go through `npm run ci:local`, which prewarms through one stable install step before independent jobs run concurrently with isolated writable dependency views. The command emits structured lifecycle progress and pauses a failed runner for agent retry. Local browser installation should go through the pinned `npm run playwright:install` script.
+The baseline quality gate runs the fast gate, Playwright browser tests, and executable capability-kit verification. The capability phase copies each supported kit into its own operating-system temporary Worker, installs only its manifest-declared test dependencies plus the repository-pinned verification toolchain, generates binding types, type-checks, runs the kit tests, and removes the fixture. The verifier uses the root-pinned pnpm to install each fixture without lifecycle scripts or a lockfile. These installs reuse pnpm’s normal user store and require registry access for missing packages. Root dependencies and Local CI prewarming use npm. The explicit `quality:gate:deep` command adds incremental mutation testing for local assertion-strength feedback. Both commands print named phase transitions and an elapsed-time heartbeat every 30 seconds while a phase is still running, while preserving each child command's live output. GitHub Actions runs separate fast, browser, and full mutation jobs, with repository-shape validation and capability verification included in the fast job. Local CI runs should go through `npm run ci:local`, which prewarms through one stable install step before independent jobs run concurrently with isolated writable dependency views. The command emits structured lifecycle progress and pauses a failed runner for agent retry. Local browser installation should go through the pinned `npm run playwright:install` script.
 
 ## Skill Validation
 
