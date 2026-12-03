@@ -1,0 +1,1582 @@
+diff --git a/scripts/adr-record.mjs b/scripts/adr-record.mjs
+index bef65a8..7c30144 100644
+--- a/scripts/adr-record.mjs
++++ b/scripts/adr-record.mjs
+@@ -1,6 +1,7 @@
+ import { basename, dirname } from "node:path";
+ import Ajv from "ajv";
+ import { parseDocument } from "yaml";
++import conceptsSchema from "../specs/adr-rules/concepts.schema.json" with { type: "json" };
+ import projectSchema from "../specs/adr-rules/project-rules.schema.json" with { type: "json" };
+ import recordSchema from "../specs/adr-rules/record.schema.json" with { type: "json" };
+ import termsSchema from "../specs/adr-rules/gate-terms.schema.json" with { type: "json" };
+@@ -9,17 +10,21 @@ const ajv = new Ajv({ strict: true, ownProperties: true });
+ function compile(name, schema) {
+   return ajv.compile({ ...schema, $id: new URL(`../specs/adr-rules/${name}`, import.meta.url).href });
+ }
++const checkConcepts = compile("concepts.schema.json", conceptsSchema);
+ const checkTerms = compile("gate-terms.schema.json", termsSchema);
+ const checkRecord = compile("record.schema.json", recordSchema);
+ const checkProjectRules = compile("project-rules.schema.json", projectSchema);
+
+-function readYaml(source, path, validate) {
+-  const document = parseDocument(source, { stringKeys: true });
++function yamlDocument(source) {
++  return parseDocument(source, { stringKeys: true });
++}
++
++function readYaml(document, path, validate, decode = (options) => document.toJS(options)) {
+   const issue = document.errors[0] ?? document.warnings[0];
+   if (issue) throw new Error(`${path}: ${issue.message}`);
+   let value;
+   try {
+-    value = document.toJS({ maxAliasCount: 0 });
++    value = decode({ maxAliasCount: 0 });
+   } catch (error) {
+     throw new Error(`${path}: ${error.message}`);
+   }
+@@ -27,18 +32,44 @@ function readYaml(source, path, validate) {
+   return value;
+ }
+
+-export function parseGlossary(source, path) {
++function frontmatter(source) {
+   const match = /^---[ \t]*\r?\n([\s\S]*?)^---[ \t]*\r?$/m.exec(source);
+-  if (match?.index !== 0) throw new Error(`${path}: expected YAML glossary frontmatter`);
+-  return readYaml(match[1], path, checkTerms);
++  return match?.index === 0 ? match[1] : undefined;
++}
++
++export function parseGlossary(source, path) {
++  const yaml = frontmatter(source);
++  if (yaml === undefined) throw new Error(`${path}: expected YAML glossary frontmatter`);
++  return readYaml(yamlDocument(yaml), path, checkTerms);
++}
++
++export function parseOptionalPolicyTerms(source, path) {
++  const yaml = frontmatter(source);
++  if (yaml === undefined) return {};
++  const document = yamlDocument(yaml);
++  const fields = ["gateTerms", "localCi"].filter((field) => document.has(field));
++  if (!fields.length) return {};
++  return readYaml(document, path, checkTerms, (options) =>
++    Object.fromEntries(fields.map((field) => [field, document.get(field, true).toJS(document, options)])),
++  );
++}
++
++export function parseFeatureConcepts(source, path) {
++  if (!/^---[ \t]*\r?\n/.test(source)) return {};
++  const yaml = frontmatter(source);
++  // Only an explicit top-level declaration opts a feature into glossary validation.
++  if (!/^(?:concepts|"concepts"|'concepts')[ \t]*:(?=\s|$)/m.test(yaml ?? source)) return {};
++  if (yaml === undefined) throw new Error(`${path}: unterminated concepts frontmatter`);
++  const document = yamlDocument(yaml);
++  return readYaml(document, `${path}: concepts`, checkConcepts, (options) => document.get("concepts", true)?.toJS(document, options));
+ }
+
+ export function parseProjectRules(source, path) {
+-  return readYaml(source, path, checkProjectRules);
++  return readYaml(yamlDocument(source), path, checkProjectRules);
+ }
+
+ export function parseAdrRecord(source, path) {
+-  const record = readYaml(source, path, checkRecord);
++  const record = readYaml(yamlDocument(source), path, checkRecord);
+   const id = /^(ADR-\d{3,})-.+\.yaml$/.exec(basename(path))?.[1];
+   if (record.id !== id) throw new Error(`${path}: record ID ${record.id} must match its filename`);
+   const stage = record.status === "superseded" ? "implemented" : record.status;
+diff --git a/scripts/adr-rule-output.mjs b/scripts/adr-rule-output.mjs
+index b2a2aae..a418e51 100644
+--- a/scripts/adr-rule-output.mjs
++++ b/scripts/adr-rule-output.mjs
+@@ -1,22 +1,10 @@
+-import { posix } from "node:path";
+ import { isDeepStrictEqual } from "node:util";
+ import { evidenceReferences } from "./adr-rule-history.mjs";
++import { markdownLink, markdownText, renderHistoryTable } from "./adr-policy-history-view.mjs";
+
+-function indexLink(recordsDir, label, target, fragment) {
+-  const pathname = posix.relative(recordsDir, target).split("/").map(encodeURIComponent).join("/");
+-  return `[${label}](${pathname}${fragment ? "#" + encodeURIComponent(fragment) : ""})`;
+-}
+-
+-function decisionRows(decision, definition, markdown) {
++export function decisionRows(decision, definition, markdown) {
+   function label(text) {
+-    if (!markdown) return text;
+-    return text
+-      .trim()
+-      .replace(/\s*[\r\n]+\s*/g, " ")
+-      .replaceAll("&", "&amp;")
+-      .replaceAll("<", "&lt;")
+-      .replaceAll(">", "&gt;")
+-      .replace(/[\\`*_[\]~]/g, "\\$&");
++    return markdown ? markdownText(text) : text;
+   }
+   if (decision.answers) {
+     return Object.entries(decision.answers).map(([key, choice]) => {
+@@ -51,15 +39,32 @@ export function renderRuleIndex(histories, definitions, recordsDir = "docs/adrs"
+     .map(({ id, history }) => {
+       const current = history.at(-1);
+       const definition = definitions[id];
+-      const links = [indexLink(recordsDir, current.adr, current.source)];
++      const links = [markdownLink(recordsDir, current.adr, current.source)];
+       const references = evidenceReferences(current);
+       for (const reference of references) {
+         const [file, fragment] = reference.split("#");
+-        links.push(indexLink(recordsDir, references.length > 1 ? file : definition.evidenceLabel, file, fragment));
++        links.push(markdownLink(recordsDir, references.length > 1 ? file : definition.evidenceLabel, file, fragment));
+       }
+       const rows = decisionRows(current, definition, true).map((row) => `- ${row}`);
+-      const chain = history.map(({ adr, source }) => indexLink(recordsDir, adr, source)).join(" → ");
+-      return [`### \`${id}\``, "", `Current decision ${links.join(" · ")}`, "", ...rows, "", `History ${chain}`].join("\n");
++      const chain = history.map(({ adr, source }) => markdownLink(recordsDir, adr, source)).join(" → ");
++      const comparison = renderHistoryTable(history, definition, recordsDir);
++      return [
++        `### \`${id}\``,
++        "",
++        `Current decision ${links.join(" · ")}`,
++        "",
++        ...rows,
++        "",
++        `History ${chain}`,
++        "",
++        "<details>",
++        "<summary>Compare revisions</summary>",
++        "",
++        "<!-- prettier-ignore -->",
++        comparison,
++        "",
++        "</details>",
++      ].join("\n");
+     })
+     .join("\n\n");
+ }
+diff --git a/scripts/adr-rule-output.test.mjs b/scripts/adr-rule-output.test.mjs
+index 336db87..a503b3c 100644
+--- a/scripts/adr-rule-output.test.mjs
++++ b/scripts/adr-rule-output.test.mjs
+@@ -53,6 +53,19 @@ test("links the current gate policy and its decision history from the ADR index"
+       "- `npm run quality:gate:deep` runs incremental mutation testing.",
+       "",
+       "History [ADR-022](implemented/ADR-022-add-mutation-testing-gate.yaml) → [ADR-043](implemented/ADR-043-make-local-mutation-opt-in.yaml)",
++      "",
++      "<details>",
++      "<summary>Compare revisions</summary>",
++      "",
++      "<!-- prettier-ignore -->",
++      "| Gate and scope | [ADR-022](implemented/ADR-022-add-mutation-testing-gate.yaml) | [ADR-043](implemented/ADR-043-make-local-mutation-opt-in.yaml) (current) |",
++      "| --- | --- | --- |",
++      "| `npm run quality:gate` · The routine local check. | Full | Skip |",
++      "| `npm run quality:gate:deep` · The explicit local depth check. | — | Incremental |",
++      "",
++      "A dash marks a gate scope with no declaration in that revision.",
++      "",
++      "</details>",
+     ].join("\n"),
+   );
+ });
+@@ -86,6 +99,31 @@ test("encodes a hash in a YAML source filename and links to the file itself", ()
+   assert.doesNotMatch(index, /#context/);
+ });
+
++test("the index compares project revisions relative to its own directory and treats table vocabulary as literal text", () => {
++  const project = {
++    id: "visibility",
++    history: [
++      { adr: "ADR-008", source: "specs/archive/log/implemented/ADR-008-early.yaml", answers: { public: "all" } },
++      {
++        adr: "ADR-002",
++        source: "specs/archive/log/implemented/ADR-002-#(late).yaml",
++        answers: { public: "members" },
++        evidence: "specs/archive/access.test.mjs",
++      },
++    ],
++  };
++  const definition = {
++    questions: { public: { question: "View | edit?", options: { all: "<everyone>", members: "[members](https://example.test/)" } } },
++    evidenceLabel: "Verification",
++  };
++  const result = output.renderRuleIndex([project], { visibility: definition }, "specs/archive/log");
++  const [summary, comparison] = result.split("<summary>Compare revisions</summary>");
++  assert.ok(summary.includes("[Verification](../access.test.mjs)"));
++  assert.ok(comparison.includes("[ADR-002](implemented/ADR-002-%23%28late%29.yaml) (current)"));
++  assert.ok(comparison.includes("| View &#124; edit? | &lt;everyone&gt; | \\[members\\](https://example.test/) |"));
++  assert.doesNotMatch(comparison, /Current evidence|Verification|^#+ /m);
++});
++
+ const start = "<!-- adr-rules:start -->";
+ const end = "<!-- adr-rules:end -->";
+
+diff --git a/scripts/adr-rule-project.test.mjs b/scripts/adr-rule-project.test.mjs
+index 00afffc..c1b8368 100644
+--- a/scripts/adr-rule-project.test.mjs
++++ b/scripts/adr-rule-project.test.mjs
+@@ -91,6 +91,41 @@ test("draft review compares project answers in the project's vocabulary", (t) =>
+   assert.equal(run("--json").stdout, before);
+ });
+
++test("the history table follows a project's predecessor links and resolves its answer meanings", (t) => {
++  const { run } = fixture(t);
++  const result = run("--history", rule);
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /ADR-008[^\n]*ADR-002/);
++  assert.match(result.stdout, /Who can read a public archive\?[^\n]*Signed-in members\.[^\n]*Every visitor\./);
++  assert.match(run("--history", "missing-rule").stderr, /Unknown rule: missing-rule/);
++  assert.match(run("--history").stderr, /Usage:/);
++});
++
++test("the evidence query shows current answers when a cited file is removed and check still reports the missing evidence", (t) => {
++  const { root, run } = fixture(t);
++  rmSync(join(root, head.evidence));
++  const result = run("--evidence", "unrelated.md", "./" + head.evidence);
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /ADR-002/);
++  assert.match(result.stdout, /Every visitor\./);
++  assert.ok(result.stdout.includes(head.evidence));
++  assert.doesNotMatch(result.stdout, /ADR-008|Signed-in members\./);
++  const check = run("--check");
++  assert.equal(check.status, 1);
++  assert.ok(check.stderr.includes(head.evidence));
++  assert.match(run("--evidence").stderr, /Usage:/);
++});
++
++test("looking up a project answer reports the revisions selecting it for its question", (t) => {
++  const { run } = fixture(t);
++  const answer = run("--term", "rule:archive-access/public/members");
++  assert.equal(answer.status, 0, answer.stderr);
++  assert.match(answer.stdout, /Who can read a public archive\?/);
++  assert.match(answer.stdout, /Signed-in members\./);
++  assert.match(answer.stdout, /ADR-008/);
++  assert.doesNotMatch(answer.stdout, /ADR-002/);
++});
++
+ test("index generation keeps the marker text in an answer visible and repeatable", (t) => {
+   const { glossary, run, index } = fixture(t);
+   const questions = structuredClone(catalog[rule].questions);
+diff --git a/scripts/adr-rules.mjs b/scripts/adr-rules.mjs
+index ec5c150..fd3382c 100644
+--- a/scripts/adr-rules.mjs
++++ b/scripts/adr-rules.mjs
+@@ -1,22 +1,16 @@
+-import {
+-  existsSync,
+-  lstatSync,
+-  mkdtempSync,
+-  readFileSync,
+-  readdirSync,
+-  realpathSync,
+-  renameSync,
+-  rmSync,
+-  statSync,
+-  writeFileSync,
+-} from "node:fs";
+-import { basename, dirname, join, relative } from "node:path";
++import { existsSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
++import { dirname, join, relative } from "node:path";
+ import { parsers } from "prettier/plugins/markdown";
+-import { parseAdrRecord, parseGlossary, parseProjectRules, validateAdrRelations } from "./adr-record.mjs";
++import { findPrimaryDecision, readRecords, selectRecordsDir } from "./adr-decision-log.mjs";
++import { describeRelatedDecision } from "./adr-decision-view.mjs";
++import { describeEvidenceImpact } from "./adr-evidence-view.mjs";
++import { renderPolicyHistory } from "./adr-policy-history-view.mjs";
++import { findPolicyTerms } from "./adr-policy-terms.mjs";
++import { parseGlossary, parseOptionalPolicyTerms, parseProjectRules } from "./adr-record.mjs";
+ import { evidenceReferences, resolveRuleHistories } from "./adr-rule-history.mjs";
+ import { describeDraftRule, describeRule, renderRuleIndex, updateRuleIndex } from "./adr-rule-output.mjs";
++import { describeTerm, readFeatureConcepts } from "./adr-term-lookup.mjs";
+
+-const stages = ["implemented", "accepted", "proposed"];
+ const glossaryPath = "specs/quality-gate/spec.md";
+
+ function recordGateCommand(seen, script, source) {
+@@ -24,7 +18,11 @@ function recordGateCommand(seen, script, source) {
+   seen.add(script);
+ }
+
+-function readGlossary() {
++function readGlossary({ required, includeUnusedTerms }) {
++  if (!required) {
++    if (includeUnusedTerms && existsSync(glossaryPath)) return parseOptionalPolicyTerms(readFileSync(glossaryPath, "utf8"), glossaryPath);
++    return {};
++  }
+   const { gateTerms = {}, localCi } = parseGlossary(readFileSync(glossaryPath, "utf8"), glossaryPath);
+   const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+   const seen = new Set();
+@@ -99,10 +97,12 @@ function checkEvidence(reference, source) {
+   }
+ }
+
+-function validateRevision(rule, vocabulary) {
++function validateRevision(rule, vocabulary, inspectEvidenceFiles = true) {
+   const { source } = rule;
+   if (!vocabulary) throw new Error(`${source}: missing glossary for ${rule.id}`);
+-  for (const reference of evidenceReferences(rule)) checkEvidence(reference, source);
++  if (inspectEvidenceFiles) {
++    for (const reference of evidenceReferences(rule)) checkEvidence(reference, source);
++  }
+   if (rule.answers) {
+     for (const [key, choice] of Object.entries(rule.answers)) {
+       if (!Object.hasOwn(vocabulary.questions, key)) throw new Error(`${source}: unknown question ${key} for ${rule.id}`);
+@@ -121,48 +121,6 @@ function validateRevision(rule, vocabulary) {
+   }
+ }
+
+-function readDecision(source, ids) {
+-  const record = parseAdrRecord(readFileSync(source, "utf8"), source);
+-  validateAdrRelations(record, ids, source);
+-  const adr = record.id;
+-  const rationale = record.context.trim().split(/\r?\n[ \t]*\r?\n/, 1)[0];
+-  const { partiallySupersedes, partiallySupersededBy } = record;
+-  const revisions = (record.rules ?? []).map((rule) => ({ ...rule, adr, source, rationale, partiallySupersedes, partiallySupersededBy }));
+-  return { adr, revisions, source, status: record.status, gateTermReplacements: record.gateTermReplacements };
+-}
+-
+-function decisionFiles(recordsDir, stage, draftFile) {
+-  const dir = join(recordsDir, stage);
+-  const entry = lstatSync(dir, { throwIfNoEntry: false });
+-  if (!entry) return [];
+-  if (!entry.isDirectory()) throw new Error(`${dir}: expected a lifecycle directory`);
+-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+-    if (!/\.(md|ya?ml)$/i.test(entry.name)) return [];
+-    const source = join(dir, entry.name);
+-    // A focused review only needs the IDs of other unimplemented records.
+-    if (draftFile && stage !== "implemented" && source !== draftFile) {
+-      return entry.isFile() && /^ADR-\d{3,}-.+\.yaml$/.test(entry.name) ? [source] : [];
+-    }
+-    if (/\.md$/i.test(entry.name)) throw new Error(`${source}: migrate Markdown ADRs with node scripts/migrate-adrs.mjs`);
+-    if (!entry.isFile() || !entry.name.endsWith(".yaml")) throw new Error(`${source}: expected a standalone .yaml decision file`);
+-    return [source];
+-  });
+-}
+-
+-function readRecords(recordsDir, draftFile) {
+-  const files = stages.flatMap((stage) => decisionFiles(recordsDir, stage, draftFile));
+-  const inScope = (path) => !draftFile || dirname(path) === join(recordsDir, "implemented") || path === draftFile;
+-  const ids = new Map();
+-  for (const source of files) {
+-    const id = /^(ADR-\d{3,})-/.exec(basename(source))?.[1];
+-    if (!id) throw new Error(`${source}: expected ADR-<number>-<name>.yaml`);
+-    if (ids.has(id) && (inScope(source) || inScope(ids.get(id))))
+-      throw new Error(`${source}: duplicate ${id}, already present in ${ids.get(id)}`);
+-    ids.set(id, source);
+-  }
+-  return files.filter(inScope).map((source) => readDecision(source, ids));
+-}
+-
+ function validateCurrentRevision(revision, vocabulary) {
+   if (revision.answers) {
+     for (const key of Object.keys(vocabulary.questions)) {
+@@ -180,14 +138,14 @@ function validateCurrentRevision(revision, vocabulary) {
+   }
+ }
+
+-function implementedHistories(records, definitions) {
++function implementedHistories(records, definitions, inspectEvidenceFiles) {
+   const revisions = [];
+   const superseded = new Set();
+   for (const decision of records) {
+     if (!["implemented", "superseded"].includes(decision.status)) continue;
+-    if (decision.status === "superseded") superseded.add(decision.adr);
++    if (decision.status === "superseded") superseded.add(decision.id);
+     for (const rule of decision.revisions) {
+-      validateRevision(rule, definitions[rule.id]);
++      validateRevision(rule, definitions[rule.id], inspectEvidenceFiles);
+       revisions.push(rule);
+     }
+   }
+@@ -215,7 +173,7 @@ function replaceGateTerms(vocabulary, replacements, source) {
+
+ function checkDraft(draft, histories, definitions) {
+   const { source } = draft;
+-  if (!draft.revisions.length) return `${draft.adr} is a valid proposal with no rule revisions.`;
++  if (!draft.revisions.length) return `${draft.id} is a valid proposal with no rule revisions.`;
+   const seen = new Set();
+   return draft.revisions
+     .map((revision) => {
+@@ -247,33 +205,26 @@ function writeIndex(indexPath, text) {
+   }
+ }
+
+-function selectRecordsDir(args) {
+-  if (args[0] !== "--records") return "docs/adrs";
+-  const [, path] = args.splice(0, 2);
+-  if (!path || !statSync(path, { throwIfNoEntry: false })?.isDirectory())
+-    throw new Error("--records requires an existing decision directory");
+-  const directory = relative(realpathSync("."), realpathSync(path));
+-  if (!directory || directory.split("/")[0] === "..") throw new Error("--records must select a directory inside the repository");
+-  if (!stages.some((stage) => lstatSync(join(directory, stage), { throwIfNoEntry: false })?.isDirectory()))
+-    throw new Error(`${directory}: --records must contain a proposed, accepted, or implemented directory`);
+-  return directory;
++function validQuery([option, ...values]) {
++  if (option === "--evidence") return values.length > 0;
++  if (["--check-draft", "--history", "--related", "--term"].includes(option)) return values.length === 1;
++  return values.length === 0 && (!option?.startsWith("-") || ["--json", "--check", "--write-index"].includes(option));
+ }
+
+ function main(args) {
+   const recordsDir = selectRecordsDir(args);
+   const indexPath = join(recordsDir, "README.md");
+   const draftsDir = join(recordsDir, "proposed");
+-  const [option] = args;
++  const [option, value] = args;
+   const checkingDraft = option === "--check-draft";
+-  const knownOption = !option?.startsWith("-") || ["--json", "--check", "--write-index", "--check-draft"].includes(option);
+-  const validArity = checkingDraft ? args.length === 2 : args.length <= 1;
+-  if (!knownOption || !validArity) {
++  const evidenceLookup = option === "--evidence";
++  if (!validQuery(args)) {
+     throw new Error(
+-      "Usage: node scripts/adr-rules.mjs [--records <directory>] [rule-id | --json | --check | --write-index | --check-draft <file>]",
++      "Usage: node scripts/adr-rules.mjs [--records <directory>] [rule-id | --history <rule-id> | --related <adr-id> | --term <name> | --evidence <file> [file ...] | --json | --check | --write-index | --check-draft <file>]",
+     );
+   }
+-  const draftFile = checkingDraft ? relative(realpathSync("."), realpathSync(args[1])) : undefined;
+-  if (checkingDraft && dirname(draftFile) !== draftsDir) throw new Error(`Expected a proposal in ${draftsDir}: ${args[1]}`);
++  const draftFile = checkingDraft ? relative(realpathSync("."), realpathSync(value)) : undefined;
++  if (checkingDraft && dirname(draftFile) !== draftsDir) throw new Error(`Expected a proposal in ${draftsDir}: ${value}`);
+   const records = readRecords(recordsDir, draftFile);
+   const draft = checkingDraft && records.find(({ source }) => source === draftFile);
+   if (checkingDraft && !draft) throw new Error(`${draftFile}: expected a standalone .yaml decision file`);
+@@ -281,13 +232,21 @@ function main(args) {
+     ({ revisions, status, source }) =>
+       revisions.some((rule) => !rule.answers) && (status === "implemented" || status === "superseded" || source === draftFile),
+   );
+-  const { gateTerms: terms, localCi } = needsGlossary ? readGlossary() : { gateTerms: {} };
++  const { gateTerms: terms = {}, localCi } = readGlossary({ required: needsGlossary, includeUnusedTerms: option === "--term" });
+   const projectRules = readProjectRules(recordsDir);
+   const definitions = ruleDefinitions({ gateTerms: terms, localCi }, projectRules);
+-  const rules = implementedHistories(records, definitions);
++  const rules = implementedHistories(records, definitions, !evidenceLookup);
++  if (evidenceLookup) return console.log(describeEvidenceImpact(args.slice(1), rules, definitions));
+   if (checkingDraft) return console.log(checkDraft(draft, rules, definitions));
++  if (option === "--related") return console.log(describeRelatedDecision(records, value));
++  const resolveSource = recordsDir === "docs/adrs" ? (id) => records.find((record) => record.id === id) : findPrimaryDecision;
++  if (option === "--term") {
++    const policyTerms = findPolicyTerms(value, definitions, rules, recordsDir, glossaryPath);
++    return console.log(describeTerm(value, readFeatureConcepts(resolveSource), records, policyTerms));
++  }
+   if (option === "--json") return console.log(JSON.stringify({ terms, localCi, projectRules, rules }, null, 2));
+   if (option === "--check" || option === "--write-index") {
++    readFeatureConcepts(resolveSource);
+     const before = existsSync(indexPath) ? readFileSync(indexPath, "utf8") : "";
+     if (!rules.length && !before.includes("<!-- adr-rules")) return console.log("ADR records are valid.");
+     const after = updateRuleIndex(before, renderRuleIndex(rules, definitions, recordsDir));
+@@ -297,10 +256,11 @@ function main(args) {
+     writeIndex(indexPath, after);
+     return console.log("Updated the current typed rules in " + indexPath);
+   }
+-  if (!option && !rules.length) return console.log("No implemented rule revisions.");
+-  const matches = option ? rules.filter((rule) => rule.id === option) : rules;
+-  if (!matches.length) throw new Error(`Unknown rule: ${option}`);
+-  console.log(matches.map((rule) => describeRule(rule, definitions)).join("\n\n"));
++  if (!option) return console.log(rules.map((rule) => describeRule(rule, definitions)).join("\n\n") || "No implemented rule revisions.");
++  const ruleId = option === "--history" ? value : option;
++  const rule = rules.find(({ id }) => id === ruleId);
++  if (!rule) throw new Error(`Unknown rule: ${ruleId}`);
++  console.log(option === "--history" ? renderPolicyHistory(rule, definitions[ruleId]) : describeRule(rule, definitions));
+ }
+
+ try {
+diff --git a/scripts/adr-rules.test.mjs b/scripts/adr-rules.test.mjs
+index 51700ec..d9e2051 100644
+--- a/scripts/adr-rules.test.mjs
++++ b/scripts/adr-rules.test.mjs
+@@ -56,6 +56,32 @@ test("decisions without semantic rules need no glossary or project tooling at an
+ });
+
+ const baseline = { id, gates: { baseline: "none" }, evidence: "checks/local.test.mjs" };
++
++test("a pilot log finds a feature concept by its old name and follows a one-sided relationship", (t) => {
++  const { root, index } = repository(t);
++  const before = readFileSync(index);
++  const pilot = "specs/archive/pilot";
++  mkdirSync(join(root, pilot, "implemented"), { recursive: true });
++  writeFileSync(
++    join(root, "specs/archive/spec.md"),
++    "---\n" +
++      stringify({ concepts: { collection: { label: "Collection", aliases: ["Card box"], definition: "A set of cards." } } }) +
++      "---\n",
++  );
++  writeRecord(join(root, "docs/adrs/implemented/ADR-015-primary.yaml"), { ...decision, id: "ADR-015", title: "Keep a card box" });
++  writeRecord(join(root, pilot, "implemented/ADR-001-old.yaml"), { ...decision, title: "Use a card box", amendedBy: ["ADR-002"] });
++  writeRecord(join(root, pilot, "implemented/ADR-002-new.yaml"), { ...decision, id: "ADR-002", title: "Rename the collection" });
++  const term = run(root, "--records", pilot, "--term", "Card box");
++  assert.equal(term.status, 0, term.stderr);
++  assert.match(term.stdout, /A set of cards\./);
++  assert.match(term.stdout, /ADR-001/);
++  assert.match(term.stdout, /ADR-002/);
++  assert.doesNotMatch(term.stdout, /ADR-015/);
++  const related = run(root, "--records", pilot, "--related", "ADR-002");
++  assert.equal(related.status, 0, related.stderr);
++  assert.match(related.stdout, /amends[^\n]*ADR-001/i);
++  assert.deepEqual(readFileSync(index), before);
++});
+ const gateTerms = { baseline: { script: "verify", definition: "Local readiness." } };
+
+ function writeGlossary(root, terms, localCi) {
+@@ -64,6 +90,16 @@ function writeGlossary(root, terms, localCi) {
+   return path;
+ }
+
++test("a declared gate can be looked up before a project publishes the policy or installs its scripts", (t) => {
++  const { root } = repository(t);
++  mkdirSync(join(root, "specs/quality-gate"), { recursive: true });
++  writeGlossary(root, gateTerms);
++  const lookup = run(root, "--term", "baseline");
++  assert.equal(lookup.status, 0, lookup.stderr);
++  assert.match(lookup.stdout, /Local readiness\./);
++  assert.match(lookup.stdout, /npm run verify/);
++});
++
+ test("a downstream project can publish a Local CI history with only its readiness glossary and command", (t) => {
+   const { root } = repository(t);
+   mkdirSync(join(root, "specs/quality-gate"), { recursive: true });
+diff --git a/specs/adr-rules/gate-terms.schema.json b/specs/adr-rules/gate-terms.schema.json
+index 608f85b..024de74 100644
+--- a/specs/adr-rules/gate-terms.schema.json
++++ b/specs/adr-rules/gate-terms.schema.json
+@@ -5,6 +5,7 @@
+   "minProperties": 1,
+   "additionalProperties": false,
+   "properties": {
++    "concepts": { "$ref": "concepts.schema.json" },
+     "localCi": {
+       "type": "object",
+       "additionalProperties": false,
+diff --git a/scripts/adr-decision-log.mjs b/scripts/adr-decision-log.mjs
+new file mode 100644
+index 0000000..5835d56
+--- /dev/null
++++ b/scripts/adr-decision-log.mjs
+@@ -0,0 +1,68 @@
++import { lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
++import { basename, dirname, join, relative } from "node:path";
++import { parseAdrRecord, validateAdrRelations } from "./adr-record.mjs";
++
++const stages = ["implemented", "accepted", "proposed"];
++
++function readDecision(source, ids) {
++  const record = parseAdrRecord(readFileSync(source, "utf8"), source);
++  validateAdrRelations(record, ids, source);
++  const adr = record.id;
++  const rationale = record.context.trim().split(/\r?\n[ \t]*\r?\n/, 1)[0];
++  const { partiallySupersedes, partiallySupersededBy } = record;
++  const revisions = (record.rules ?? []).map((rule) => ({ ...rule, adr, source, rationale, partiallySupersedes, partiallySupersededBy }));
++  return { ...record, revisions, source };
++}
++
++function decisionFiles(recordsDir, stage, { draftFile, sourceId } = {}) {
++  const dir = join(recordsDir, stage);
++  const entry = lstatSync(dir, { throwIfNoEntry: false });
++  if (!entry) return [];
++  if (!entry.isDirectory()) throw new Error(`${dir}: expected a lifecycle directory`);
++  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
++    if (sourceId && !entry.name.startsWith(sourceId + "-")) return [];
++    if (!/\.(md|ya?ml)$/i.test(entry.name)) return [];
++    const source = join(dir, entry.name);
++    // A focused review only needs the IDs of other unimplemented records.
++    if (draftFile && stage !== "implemented" && source !== draftFile) {
++      return entry.isFile() && /^ADR-\d{3,}-.+\.yaml$/.test(entry.name) ? [source] : [];
++    }
++    if (/\.md$/i.test(entry.name)) throw new Error(`${source}: migrate Markdown ADRs with node scripts/migrate-adrs.mjs`);
++    if (!entry.isFile() || !entry.name.endsWith(".yaml")) throw new Error(`${source}: expected a standalone .yaml decision file`);
++    return [source];
++  });
++}
++
++export function readRecords(recordsDir, draftFile) {
++  const files = stages.flatMap((stage) => decisionFiles(recordsDir, stage, { draftFile }));
++  const inScope = (path) => !draftFile || dirname(path) === join(recordsDir, "implemented") || path === draftFile;
++  const ids = new Map();
++  for (const source of files) {
++    const id = /^(ADR-\d{3,})-/.exec(basename(source))?.[1];
++    if (!id) throw new Error(`${source}: expected ADR-<number>-<name>.yaml`);
++    if (ids.has(id) && (inScope(source) || inScope(ids.get(id))))
++      throw new Error(`${source}: duplicate ${id}, already present in ${ids.get(id)}`);
++    ids.set(id, source);
++  }
++  return files.filter(inScope).map((source) => readDecision(source, ids));
++}
++
++export function findPrimaryDecision(sourceId) {
++  // A pilot can cite a rename in the primary log before migrating its other decisions.
++  const files = stages.flatMap((stage) => decisionFiles("docs/adrs", stage, { sourceId }));
++  if (files.length > 1) throw new Error(`Duplicate ${sourceId} in ${files.join(", ")}`);
++  const [file] = files;
++  return file && parseAdrRecord(readFileSync(file, "utf8"), file);
++}
++
++export function selectRecordsDir(args) {
++  if (args[0] !== "--records") return "docs/adrs";
++  const [, path] = args.splice(0, 2);
++  if (!path || !statSync(path, { throwIfNoEntry: false })?.isDirectory())
++    throw new Error("--records requires an existing decision directory");
++  const directory = relative(realpathSync("."), realpathSync(path));
++  if (!directory || directory.split("/")[0] === "..") throw new Error("--records must select a directory inside the repository");
++  if (!stages.some((stage) => lstatSync(join(directory, stage), { throwIfNoEntry: false })?.isDirectory()))
++    throw new Error(`${directory}: --records must contain a proposed, accepted, or implemented directory`);
++  return directory;
++}
+diff --git a/scripts/adr-decision-view.mjs b/scripts/adr-decision-view.mjs
+new file mode 100644
+index 0000000..ed99c9a
+--- /dev/null
++++ b/scripts/adr-decision-view.mjs
+@@ -0,0 +1,24 @@
++const relationKinds = [
++  ["amends", "amendedBy", "Amends", "Amended by"],
++  ["supersedes", "supersededBy", "Supersedes", "Superseded by"],
++  ["partiallySupersedes", "partiallySupersededBy", "Partially supersedes", "Partially superseded by"],
++];
++const idOrder = new Intl.Collator("en", { numeric: true });
++
++function label(record) {
++  return `${record.id} · ${record.title} [${record.status}]`;
++}
++
++export function describeRelatedDecision(records, id) {
++  const selected = records.find((record) => record.id === id);
++  if (!selected) throw new Error(`Unknown ADR: ${id}`);
++  const rows = [label(selected)];
++  for (const peer of records.toSorted((a, b) => idOrder.compare(a.id, b.id))) {
++    for (const [direct, inverse, directLabel, inverseLabel] of relationKinds) {
++      if (selected[direct]?.includes(peer.id) || peer[inverse]?.includes(id)) rows.push(`  ${directLabel} ${label(peer)}`);
++      if (selected[inverse]?.includes(peer.id) || peer[direct]?.includes(id)) rows.push(`  ${inverseLabel} ${label(peer)}`);
++    }
++  }
++  if (rows.length === 1) rows.push("  No declared relationships.");
++  return rows.join("\n");
++}
+diff --git a/scripts/adr-decision-view.test.mjs b/scripts/adr-decision-view.test.mjs
+new file mode 100644
+index 0000000..e834795
+--- /dev/null
++++ b/scripts/adr-decision-view.test.mjs
+@@ -0,0 +1,49 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { describeRelatedDecision } from "./adr-decision-view.mjs";
++
++test("shows a replacement from the perspective of either decision, even when declared on only one", () => {
++  const records = [
++    { id: "ADR-007", title: "Keep manual screenshots", status: "superseded", supersededBy: ["ADR-020"] },
++    { id: "ADR-020", title: "Use a local capture script", status: "implemented" },
++  ];
++  assert.equal(
++    describeRelatedDecision(records, "ADR-020"),
++    "ADR-020 · Use a local capture script [implemented]\n  Supersedes ADR-007 · Keep manual screenshots [superseded]",
++  );
++  assert.equal(
++    describeRelatedDecision(records, "ADR-007"),
++    "ADR-007 · Keep manual screenshots [superseded]\n  Superseded by ADR-020 · Use a local capture script [implemented]",
++  );
++});
++
++test("keeps every distinct relationship label and counts reciprocal declarations once", () => {
++  const records = [
++    { id: "ADR-1000", title: "Narrow the deep gate", status: "accepted", partiallySupersedes: ["ADR-002"] },
++    { id: "ADR-099", title: "Move the baseline", status: "implemented", supersedes: ["ADR-002"], amends: ["ADR-002"] },
++    { id: "ADR-002", title: "Add the gate", status: "superseded", supersededBy: ["ADR-099"] },
++  ];
++  assert.equal(
++    describeRelatedDecision(records, "ADR-002"),
++    [
++      "ADR-002 · Add the gate [superseded]",
++      "  Amended by ADR-099 · Move the baseline [implemented]",
++      "  Superseded by ADR-099 · Move the baseline [implemented]",
++      "  Partially superseded by ADR-1000 · Narrow the deep gate [accepted]",
++    ].join("\n"),
++  );
++  assert.match(describeRelatedDecision(records, "ADR-099"), /  Amends ADR-002/);
++  assert.match(describeRelatedDecision(records, "ADR-1000"), /  Partially supersedes ADR-002/);
++});
++
++test("reports an isolated decision without treating a prose reference as a relationship", () => {
++  const records = [
++    { id: "ADR-001", title: "Use a queue", status: "implemented" },
++    { id: "ADR-002", title: "Add retries", status: "proposed", context: "ADR-001 selected the queue." },
++  ];
++  assert.equal(describeRelatedDecision(records, "ADR-001"), "ADR-001 · Use a queue [implemented]\n  No declared relationships.");
++});
++
++test("identifies a missing decision", () => {
++  assert.throws(() => describeRelatedDecision([], "ADR-404"), { message: "Unknown ADR: ADR-404" });
++});
+diff --git a/scripts/adr-evidence-view.mjs b/scripts/adr-evidence-view.mjs
+new file mode 100644
+index 0000000..98bf33c
+--- /dev/null
++++ b/scripts/adr-evidence-view.mjs
+@@ -0,0 +1,34 @@
++import { posix } from "node:path";
++import { evidenceReferences } from "./adr-rule-history.mjs";
++import { decisionRows } from "./adr-rule-output.mjs";
++
++function repositoryFile(path) {
++  const segments = path.split("/");
++  if (posix.isAbsolute(path) || path.includes("\0") || segments.includes("..") || ["", "."].includes(segments.at(-1)))
++    throw new Error(`Expected a repository-relative file path, got ${JSON.stringify(path)}.`);
++  return posix.normalize(path);
++}
++
++export function describeEvidenceImpact(paths, histories, definitions) {
++  if (!paths.length) throw new Error("--evidence requires at least one repository-relative file path.");
++  const files = new Set(paths.map(repositoryFile));
++  const unmatched = new Set(files);
++  const sections = [];
++  for (const { id, history } of histories) {
++    const current = history.at(-1);
++    const matches = [];
++    for (const reference of evidenceReferences(current)) {
++      const [file] = reference.split("#", 1);
++      if (files.has(file)) {
++        matches.push(reference);
++        unmatched.delete(file);
++      }
++    }
++    if (!matches.length) continue;
++    const lines = [`${current.adr} · ${id}`, ...matches.map((ref) => `  Matching evidence  ${ref}`)];
++    for (const expectation of decisionRows(current, definitions[id], false)) lines.push(`  ${expectation}`);
++    sections.push(lines.join("\n"));
++  }
++  if (unmatched.size) sections.push(["Files without current rule evidence", ...Array.from(unmatched, (file) => `  ${file}`)].join("\n"));
++  return sections.join("\n\n");
++}
+diff --git a/scripts/adr-evidence-view.test.mjs b/scripts/adr-evidence-view.test.mjs
+new file mode 100644
+index 0000000..beef37d
+--- /dev/null
++++ b/scripts/adr-evidence-view.test.mjs
+@@ -0,0 +1,62 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { describeEvidenceImpact } from "./adr-evidence-view.mjs";
++
++const access = {
++  id: "archive-access",
++  history: [
++    { adr: "ADR-001", answers: { public: "all" }, evidence: "tests/retired.test.ts" },
++    { adr: "ADR-010", answers: { public: "members" }, evidence: ["tests/access.test.ts", "tests/admin.test.ts"] },
++  ],
++};
++const definitions = {
++  "archive-access": { questions: { public: { question: "Who can read the archive?", options: { all: "Everyone", members: "Members" } } } },
++};
++
++test("reports the current expectation alongside the cited file a reviewer supplies", () => {
++  assert.equal(
++    describeEvidenceImpact(["tests/access.test.ts"], [access], definitions),
++    ["ADR-010 · archive-access", "  Matching evidence  tests/access.test.ts", "  Who can read the archive? — Members"].join("\n"),
++  );
++});
++
++test("includes every current rule citing a file and retains the heading of a guidance reference", () => {
++  const secondRule = {
++    id: "archive-writes",
++    history: [{ adr: "ADR-012", answers: { public: "members" }, evidence: "tests/access.test.ts" }],
++  };
++  const ci = {
++    id: "local-ci-readiness",
++    history: [{ adr: "ADR-046", cases: { otherwise: "may-skip" }, evidence: "AGENTS.md#verification" }],
++  };
++  const vocab = {
++    ...definitions,
++    "archive-writes": definitions["archive-access"],
++    "local-ci-readiness": { script: "ci:local", cases: { otherwise: { definition: "Other work" } }, outcomes: { "may-skip": "optional" } },
++  };
++  const impact = describeEvidenceImpact(["./tests/access.test.ts", "tests/access.test.ts", "AGENTS.md"], [access, secondRule, ci], vocab);
++  assert.match(impact, /ADR-010 · archive-access/);
++  assert.match(impact, /ADR-012 · archive-writes/);
++  assert.equal(impact.match(/Matching evidence  tests\/access\.test\.ts/g)?.length, 2);
++  assert.match(impact, /ADR-046 · local-ci-readiness\n  Matching evidence  AGENTS\.md#verification/);
++  assert.match(impact, /Other work — optional\./);
++});
++
++test("shows uncited paths even in a mixed change and ignores evidence from previous revisions", () => {
++  const paths = ["tests/admin.test.ts", "tests/retired.test.ts", "./documents/My notes.md"];
++  const impact = describeEvidenceImpact(paths, [access], definitions);
++  assert.match(impact, /Matching evidence  tests\/admin\.test\.ts/);
++  assert.match(impact, /Files without current rule evidence\n  tests\/retired\.test\.ts\n  documents\/My notes\.md/);
++  assert.doesNotMatch(impact, /ADR-001|Everyone/);
++  assert.equal(
++    describeEvidenceImpact(["./AGENTS.md#verification"], [], {}),
++    "Files without current rule evidence\n  AGENTS.md#verification",
++  );
++});
++
++test("requires a repository-relative file and rejects parent traversal", () => {
++  for (const file of ["", "/", "../AGENTS.md", "docs/../AGENTS.md", ".", "docs/.", "docs/", "/tmp/outside.md"]) {
++    assert.throws(() => describeEvidenceImpact([file], [], {}), /Expected a repository-relative file path/);
++  }
++  assert.throws(() => describeEvidenceImpact([], [], {}), /requires at least one/);
++});
+diff --git a/scripts/adr-policy-history-view.mjs b/scripts/adr-policy-history-view.mjs
+new file mode 100644
+index 0000000..8120b98
+--- /dev/null
++++ b/scripts/adr-policy-history-view.mjs
+@@ -0,0 +1,68 @@
++import { posix } from "node:path";
++import { evidenceReferences } from "./adr-rule-history.mjs";
++
++const outcomeLabels = { none: "Skip", full: "Full", incremental: "Incremental", required: "Required", "may-skip": "Optional" };
++
++function tableRow(cells) {
++  return "| " + cells.join(" | ") + " |";
++}
++
++export function markdownText(value) {
++  return value
++    .trim()
++    .replace(/\s*[\r\n]+\s*/g, " ")
++    .replaceAll("&", "&amp;")
++    .replaceAll("<", "&lt;")
++    .replaceAll(">", "&gt;")
++    .replaceAll("|", "&#124;")
++    .replace(/[\\`*_[\]~]/g, "\\$&");
++}
++
++function encodeLinkPart(text) {
++  return encodeURIComponent(text).replaceAll("(", "%28").replaceAll(")", "%29");
++}
++
++export function markdownLink(fromDir, label, path, fragment) {
++  const target = posix.relative(fromDir, path).split("/").map(encodeLinkPart).join("/");
++  return `[${markdownText(label)}](${target}${fragment ? "#" + encodeLinkPart(fragment) : ""})`;
++}
++
++export function renderHistoryTable(history, definition, fromDir) {
++  const current = history.at(-1);
++  const [field, heading] = current.answers ? ["answers", "Question"] : current.gates ? ["gates", "Gate and scope"] : ["cases", "Condition"];
++  const columns = history.map(({ adr, source }) => markdownLink(fromDir, adr, source) + (adr === current.adr ? " (current)" : ""));
++  const rows = [tableRow([heading, ...columns]), tableRow(["---", ...columns.map(() => "---")])];
++  const snapshots = history.map((revision) => revision[field]);
++  const keys = new Set(snapshots.flatMap(Object.keys));
++  if (current.cases) {
++    keys.delete("otherwise");
++    keys.add("otherwise");
++  }
++  for (const key of keys) {
++    const term = (definition.questions ?? definition.cases)[key];
++    const prefix = term.script ? `\`npm run ${term.script}\` · ` : current.cases && key === "otherwise" ? "Fallback · " : "";
++    const outcomes = term.options ?? outcomeLabels;
++    const settings = snapshots.map((snapshot) => {
++      if (Object.hasOwn(snapshot, key)) return markdownText(outcomes[snapshot[key]]);
++      return current.answers ? "*No answer recorded*" : "—";
++    });
++    rows.push(tableRow([prefix + markdownText(term.question ?? term.definition), ...settings]));
++  }
++  if (current.cases)
++    rows.push("", "A dash marks a condition without an explicit setting. The fallback applies when no named condition matches.");
++  if (current.gates && snapshots.some((snapshot) => Object.keys(snapshot).length < keys.size))
++    rows.push("", "A dash marks a gate scope with no declaration in that revision.");
++  return rows.join("\n");
++}
++
++export function renderPolicyHistory({ id, history }, definition) {
++  const current = history.at(-1);
++  const evidence = evidenceReferences(current).map((reference) => {
++    const [path, fragment] = reference.split("#");
++    return markdownLink(".", reference, path, fragment);
++  });
++  const sections = [`## ${id}`];
++  if (current.cases) sections.push(`\`npm run ${definition.script}\``);
++  sections.push(renderHistoryTable(history, definition, "."), "Current evidence · " + evidence.join(" · "));
++  return sections.join("\n\n");
++}
+diff --git a/scripts/adr-policy-history-view.test.mjs b/scripts/adr-policy-history-view.test.mjs
+new file mode 100644
+index 0000000..fb52108
+--- /dev/null
++++ b/scripts/adr-policy-history-view.test.mjs
+@@ -0,0 +1,91 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++
++import { renderPolicyHistory } from "./adr-policy-history-view.mjs";
++
++test("shows mutation gate scopes in predecessor order and distinguishes skipping from an undeclared gate", () => {
++  const rule = {
++    id: "local-mutation-testing",
++    history: [
++      { adr: "ADR-008", source: "pilot/implemented/ADR-008-all.yaml", gates: { all: "full" } },
++      {
++        adr: "ADR-002",
++        source: "pilot/implemented/ADR-002-source.yaml",
++        gates: { source: "none", deep: "incremental" },
++        evidence: "test/gates.test.mjs",
++      },
++    ],
++  };
++  const definition = {
++    cases: {
++      all: { script: "gate", definition: "All changes.", retired: true },
++      source: { script: "gate", definition: "Source changes." },
++      deep: { script: "gate:deep", definition: "Extended check." },
++    },
++    outcomes: { full: "runs full mutation testing", none: "skips mutation testing", incremental: "runs incremental mutation testing" },
++  };
++
++  const result = renderPolicyHistory(rule, definition);
++  assert.match(
++    result,
++    /\[ADR-008\]\(pilot\/implemented\/ADR-008-all.yaml\) \| \[ADR-002\]\(pilot\/implemented\/ADR-002-source.yaml\) \(current\)/,
++  );
++  assert.ok(result.includes("| `npm run gate` · All changes. | Full | — |"));
++  assert.ok(result.includes("| `npm run gate` · Source changes. | — | Skip |"));
++  assert.ok(result.includes("| `npm run gate:deep` · Extended check. | — | Incremental |"));
++  assert.ok(result.includes("A dash marks a gate scope with no declaration in that revision."));
++  assert.ok(result.includes("[test/gates.test.mjs](test/gates.test.mjs)"));
++});
++
++test("places the fallback after named Local CI conditions and preserves the policy evidence fragment", () => {
++  const rule = {
++    id: "local-ci-readiness",
++    history: [
++      { adr: "ADR-001", source: "log/ADR-001-old.yaml", cases: { otherwise: "required" } },
++      {
++        adr: "ADR-002",
++        source: "log/ADR-002-new.yaml",
++        cases: { otherwise: "may-skip", workflow: "required" },
++        evidence: "AGENTS.md#verification",
++      },
++    ],
++  };
++  const definition = {
++    script: "ci:local",
++    cases: { otherwise: { definition: "Other changes." }, workflow: { definition: "Workflow changes." } },
++    outcomes: { required: "Local CI required", "may-skip": "Local CI optional" },
++  };
++
++  const result = renderPolicyHistory(rule, definition);
++  assert.ok(result.includes("npm run ci:local"));
++  assert.ok(result.includes("| Workflow changes. | — | Required |\n| Fallback · Other changes. | Required | Optional |"));
++  assert.ok(result.includes("The fallback applies when no named condition matches."));
++  assert.ok(result.includes("[AGENTS.md#verification](AGENTS.md#verification)"));
++});
++
++test("resolves project question and answer labels, including questions introduced later and evidence across suites", () => {
++  const rule = {
++    id: "archive-access",
++    history: [
++      { adr: "ADR-008", source: "log/ADR-008-old.yaml", answers: { public: "all" } },
++      {
++        adr: "ADR-002",
++        source: "log/ADR-002-#(new).yaml",
++        answers: { public: "members", private: "owner" },
++        evidence: ["test/access.test.mjs", "test/archives.test.mjs"],
++      },
++    ],
++  };
++  const definition = {
++    questions: {
++      public: { question: "Who reads a public archive?", options: { all: "Anyone", members: "A <member>." } },
++      private: { question: "Who | which team?", options: { owner: "Its owner" } },
++    },
++  };
++
++  const result = renderPolicyHistory(rule, definition);
++  assert.ok(result.includes("| Who reads a public archive? | Anyone | A &lt;member&gt;. |"));
++  assert.ok(result.includes("| Who &#124; which team? | *No answer recorded* | Its owner |"));
++  assert.ok(result.includes("[ADR-002](log/ADR-002-%23%28new%29.yaml) (current)"));
++  assert.ok(result.includes("[test/access.test.mjs](test/access.test.mjs) · [test/archives.test.mjs](test/archives.test.mjs)"));
++});
+diff --git a/scripts/adr-policy-terms.mjs b/scripts/adr-policy-terms.mjs
+new file mode 100644
+index 0000000..265053d
+--- /dev/null
++++ b/scripts/adr-policy-terms.mjs
+@@ -0,0 +1,92 @@
++import { join } from "node:path";
++
++function revisionRows(history, describeSelection) {
++  const rows = [];
++  for (const revision of history) {
++    const selection = describeSelection(revision);
++    if (selection) rows.push(`  ${revision.adr} · ${selection}${revision === history.at(-1) ? " (current revision)" : ""}`);
++  }
++  return ["Explicit rule revisions", ...(rows.length ? rows : ["  No published revision explicitly uses this term."])];
++}
++
++function explicitUsages(history, field, key, meanings, selected) {
++  return revisionRows(history, (revision) => {
++    const snapshot = revision[field];
++    if (!Object.hasOwn(snapshot, key)) return;
++    const choice = snapshot[key];
++    if (selected === undefined || choice === selected) return `${choice} — ${meanings[choice]}`;
++  });
++}
++
++function describeOutcome(qualifiedId, outcome, definition, history, source) {
++  const condition = Boolean(definition.script);
++  const usages = revisionRows(history, (revision) =>
++    Object.entries(revision.cases ?? revision.gates)
++      .filter(([, choice]) => choice === outcome)
++      .map(([key]) => (condition && key === "otherwise" ? "otherwise (fallback)" : key))
++      .join(", "),
++  );
++  return [
++    qualifiedId,
++    condition ? "Local CI outcome" : "Mutation testing outcome",
++    definition.outcomes[outcome],
++    `${condition ? "Condition" : "Gate"} vocabulary: ${source}`,
++    "",
++    ...usages,
++  ].join("\n");
++}
++
++function describeBuiltin(qualifiedId, key, term, definition, history, source) {
++  const condition = Boolean(definition.script);
++  const kind = condition
++    ? key === "otherwise"
++      ? "Local CI fallback when no named condition matches"
++      : "Local CI condition"
++    : `Mutation gate (${term.retired ? "retired" : "active"})`;
++  const rows = [qualifiedId, kind, term.definition, `Command: npm run ${term.script ?? definition.script}`, `Source: ${source}`];
++  if (condition && key !== "otherwise" && history.length) {
++    const current = history.at(-1);
++    const fallback = current.cases.otherwise;
++    rows.push(`Current fallback when no named condition matches (${current.adr}): ${fallback} — ${definition.outcomes[fallback]}`);
++  }
++  return [...rows, "", ...explicitUsages(history, condition ? "cases" : "gates", key, definition.outcomes)].join("\n");
++}
++
++function describeProject(qualifiedId, key, option, term, history, source) {
++  const rows = [qualifiedId];
++  if (option === undefined) {
++    rows.push(term.question, "Allowed answers");
++    for (const [id, meaning] of Object.entries(term.options)) rows.push(`  ${id} — ${meaning}`);
++  } else {
++    rows.push(`Answer to “${term.question}”`, term.options[option]);
++  }
++  rows.push(`Source: ${source}`, "", ...explicitUsages(history, "answers", key, term.options, option));
++  return rows.join("\n");
++}
++
++export function findPolicyTerms(query, definitions, rules, recordsDir, glossaryPath) {
++  const name = query.trim().toLowerCase();
++  const matches = [];
++  for (const [ruleId, definition] of Object.entries(definitions)) {
++    const history = rules.find(({ id }) => id === ruleId)?.history ?? [];
++    for (const [key, term] of Object.entries(definition.questions ?? definition.cases)) {
++      for (const option of [undefined, ...Object.keys(term.options ?? {})]) {
++        const qualifiedId = `rule:${ruleId}/${key}` + (option === undefined ? "" : "/" + option);
++        if (name !== (option ?? key) && name !== qualifiedId) continue;
++        const description = definition.questions
++          ? describeProject(qualifiedId, key, option, term, history, join(recordsDir, "project-rules.yaml"))
++          : describeBuiltin(qualifiedId, key, term, definition, history, glossaryPath);
++        matches.push({ qualifiedId, description });
++      }
++    }
++    if (definition.outcomes && (Object.keys(definition.cases).length || history.length)) {
++      for (const outcome of Object.keys(definition.outcomes)) {
++        const qualifiedId = `rule:${ruleId}/outcomes/${outcome}`;
++        if (name === outcome || name === qualifiedId) {
++          matches.push({ qualifiedId, description: describeOutcome(qualifiedId, outcome, definition, history, glossaryPath) });
++        }
++      }
++    }
++  }
++  return matches;
++}
+diff --git a/scripts/adr-policy-terms.test.mjs b/scripts/adr-policy-terms.test.mjs
+new file mode 100644
+index 0000000..70eb67e
+--- /dev/null
++++ b/scripts/adr-policy-terms.test.mjs
+@@ -0,0 +1,157 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++
++import { findPolicyTerms } from "./adr-policy-terms.mjs";
++
++const gateRule = "local-mutation-testing";
++const ciRule = "local-ci-readiness";
++const glossary = "specs/quality-gate/spec.md";
++const recordsDir = "pilot/decisions";
++const gateDefinition = {
++  cases: {
++    all: { script: "gate", definition: "Check every change.", retired: true },
++    ordinary: { script: "gate", definition: "Check source changes." },
++  },
++  outcomes: { none: "skips mutation", full: "runs full mutation", incremental: "runs incremental mutation" },
++};
++
++test("active and retired scopes of a reused command have distinct meanings and explicit revisions in predecessor order", () => {
++  const history = [
++    { adr: "ADR-008", gates: { all: "full" } },
++    { adr: "ADR-006", gates: { ordinary: "incremental" } },
++    { adr: "ADR-002", gates: { ordinary: "none" } },
++  ];
++  const find = (query) => findPolicyTerms(query, { [gateRule]: gateDefinition }, [{ id: gateRule, history }], recordsDir, glossary);
++
++  const [retired] = find("ALL");
++  assert.equal(retired.qualifiedId, "rule:local-mutation-testing/all");
++  assert.match(retired.description, /retired/i);
++  assert.match(retired.description, /Check every change\./);
++  assert.match(retired.description, /npm run gate/);
++  assert.match(retired.description, /specs\/quality-gate\/spec.md/);
++  assert.match(retired.description, /ADR-008.*full.*runs full mutation/);
++  assert.doesNotMatch(retired.description, /ADR-006|ADR-002/);
++  const [active] = find(" ordinary ");
++  assert.deepEqual(find(active.qualifiedId), [active]);
++  assert.match(active.description, /active/i);
++  assert.match(active.description, /ADR-006.*incremental.*runs incremental mutation\n.*ADR-002.*none.*skips mutation/);
++  assert.doesNotMatch(active.description, /Check every change|ADR-008/);
++  assert.deepEqual(find("gate"), []);
++});
++
++test("questions and scoped answers resolve from the selected project vocabulary and only count exact answers to that question", () => {
++  const project = "archive-access";
++  const definitions = {
++    [gateRule]: gateDefinition,
++    [project]: {
++      questions: {
++        audience: { question: "Who can read the archive?", options: { all: "All visitors.", team: "Editors." } },
++        authors: { question: "Who can write?", options: { all: "All authors." } },
++      },
++    },
++    search: { questions: { all: { question: "Which records are indexed?", options: { none: "No records." } } } },
++  };
++  const history = [
++    { adr: "ADR-008", answers: { audience: "all" } },
++    { adr: "ADR-002", answers: { audience: "team", authors: "all" } },
++  ];
++  const find = (query) => findPolicyTerms(query, definitions, [{ id: project, history }], recordsDir, glossary);
++
++  assert.deepEqual(
++    find("all")
++      .map(({ qualifiedId }) => qualifiedId)
++      .sort(),
++    ["rule:archive-access/audience/all", "rule:archive-access/authors/all", "rule:local-mutation-testing/all", "rule:search/all"],
++  );
++  const [answer] = find("rule:archive-access/audience/all");
++  assert.match(answer.description, /Who can read the archive\?/);
++  assert.match(answer.description, /All visitors\./);
++  assert.match(answer.description, /pilot\/decisions\/project-rules.yaml/);
++  assert.match(answer.description, /ADR-008 · all — All visitors\./);
++  assert.doesNotMatch(answer.description, /ADR-002|All authors\./);
++  const [question] = find("audience");
++  assert.match(question.description, /ADR-008 · all — All visitors\.\n.*ADR-002 · team — Editors\./);
++  const [unpublished] = find("rule:search/all");
++  assert.match(unpublished.description, /Which records are indexed\?/);
++  assert.match(unpublished.description, /none — No records\./);
++  assert.match(unpublished.description, /No published revision explicitly uses this term/);
++  assert.deepEqual(find("constructor"), []);
++});
++
++test("Local CI lookup separates explicit named conditions from the current fallback and exposes unused vocabulary", () => {
++  const definition = {
++    script: "ci:local",
++    cases: {
++      docs: { definition: "Documentation changes." },
++      otherwise: { definition: "Any unmatched change." },
++      builds: { definition: "Build changes." },
++    },
++    outcomes: { required: "requires Local CI", "may-skip": "may skip Local CI" },
++  };
++  const history = [
++    { adr: "ADR-008", cases: { docs: "may-skip", otherwise: "required" } },
++    { adr: "ADR-002", cases: { otherwise: "may-skip" } },
++  ];
++  const find = (query) => findPolicyTerms(query, { [ciRule]: definition }, [{ id: ciRule, history }], recordsDir, glossary)[0].description;
++
++  const named = find("docs");
++  assert.match(named, /Documentation changes\./);
++  assert.match(named, /npm run ci:local/);
++  assert.match(named, /ADR-008 · may-skip — may skip Local CI/);
++  assert.match(named, /Current fallback.*ADR-002.*may-skip — may skip Local CI/);
++  assert.doesNotMatch(named.split("Explicit rule revisions").at(-1), /ADR-002/);
++  const fallback = find("otherwise");
++  assert.match(fallback, /fallback when no named condition matches/i);
++  assert.match(fallback, /ADR-008 · required — requires Local CI\n.*ADR-002 · may-skip — may skip Local CI/);
++  assert.match(find("builds"), /No published revision explicitly uses this term/);
++});
++
++test("mutation outcomes report all explicitly selected gates and disambiguate a gate bearing the same ID", () => {
++  const definitions = {
++    [gateRule]: { ...gateDefinition, cases: { ...gateDefinition.cases, full: { script: "gate:deep", definition: "Check deeply." } } },
++  };
++  const history = [
++    { adr: "ADR-008", gates: { all: "full", full: "full" } },
++    { adr: "ADR-002", gates: { ordinary: "incremental", full: "full" } },
++  ];
++  const find = (query) => findPolicyTerms(query, definitions, [{ id: gateRule, history }], recordsDir, glossary);
++  const matches = find("full").map(({ qualifiedId }) => qualifiedId);
++  assert.deepEqual(matches.sort(), ["rule:local-mutation-testing/full", "rule:local-mutation-testing/outcomes/full"]);
++  const [outcome] = find("rule:local-mutation-testing/outcomes/full");
++  assert.match(outcome.description, /runs full mutation/);
++  assert.match(outcome.description, /ADR-008 · all, full\n.*ADR-002 · full \(current revision\)/);
++  assert.doesNotMatch(outcome.description, /ordinary/);
++  assert.match(find("none")[0].description, /No published revision explicitly uses this term/);
++});
++
++test("readiness outcomes identify the fallback separately and count only explicit selections", () => {
++  const definitions = {
++    [ciRule]: {
++      script: "ci:local",
++      cases: { docs: { definition: "Docs." }, otherwise: { definition: "Other." } },
++      outcomes: { required: "must run", "may-skip": "can skip" },
++    },
++  };
++  const history = [
++    { adr: "ADR-008", cases: { docs: "may-skip", otherwise: "required" } },
++    { adr: "ADR-007", cases: { docs: "required", otherwise: "required" } },
++    { adr: "ADR-002", cases: { otherwise: "may-skip" } },
++  ];
++  const [outcome] = findPolicyTerms("may-skip", definitions, [{ id: ciRule, history }], recordsDir, glossary);
++  assert.equal(outcome.qualifiedId, "rule:local-ci-readiness/outcomes/may-skip");
++  assert.match(outcome.description, /can skip/);
++  assert.match(outcome.description, /ADR-008 · docs\n.*ADR-002 · otherwise \(fallback\)/);
++  assert.doesNotMatch(outcome.description, /ADR-007/);
++});
++
++test("empty built-in defaults do not contribute outcomes to an unrelated project vocabulary", () => {
++  const definitions = {
++    [gateRule]: { cases: {}, outcomes: gateDefinition.outcomes },
++    mode: { questions: { detail: { question: "How detailed?", options: { full: "Everything." } } } },
++  };
++  assert.deepEqual(
++    findPolicyTerms("full", definitions, [], recordsDir, glossary).map(({ qualifiedId }) => qualifiedId),
++    ["rule:mode/detail/full"],
++  );
++  assert.deepEqual(findPolicyTerms("rule:local-mutation-testing/outcomes/full", definitions, [], recordsDir, glossary), []);
++});
+diff --git a/scripts/adr-term-lookup.mjs b/scripts/adr-term-lookup.mjs
+new file mode 100644
+index 0000000..75694ae
+--- /dev/null
++++ b/scripts/adr-term-lookup.mjs
+@@ -0,0 +1,95 @@
++import { lstatSync, readFileSync, readdirSync } from "node:fs";
++import { join } from "node:path";
++import { parseFeatureConcepts } from "./adr-record.mjs";
++
++function normalize(name) {
++  return name.trim().replace(/\s+/gu, " ").toLowerCase();
++}
++
++export function readFeatureConcepts(resolveSource) {
++  const concepts = new Map();
++  const sourceDecisions = new Map();
++  if (!lstatSync("specs", { throwIfNoEntry: false })?.isDirectory()) return concepts;
++  for (const domain of readdirSync("specs", { withFileTypes: true })) {
++    if (!domain.isDirectory()) continue;
++    const source = join("specs", domain.name, "spec.md");
++    if (!lstatSync(source, { throwIfNoEntry: false })?.isFile()) continue;
++    for (const [id, fields] of Object.entries(parseFeatureConcepts(readFileSync(source, "utf8"), source))) {
++      const aliases = (fields.aliases ?? []).map((alias) => {
++        if (typeof alias === "string") return { name: alias };
++        const decision = sourceDecisions.get(alias.source) ?? resolveSource(alias.source);
++        if (!decision) throw new Error(`${source}: alias ${alias.name} cites unknown ${alias.source} in docs/adrs`);
++        sourceDecisions.set(alias.source, decision);
++        return { name: alias.name, decision };
++      });
++      const concept = { id, ...fields, source, aliases };
++      const names = [concept.label, ...aliases.map(({ name }) => name)];
++      if (new Set(names.map(normalize)).size !== names.length) throw new Error(`${source}: duplicate label or alias for ${id}`);
++      for (const name of [id, ...names]) {
++        const key = normalize(name);
++        const previous = concepts.get(key);
++        if (previous && previous !== concept)
++          throw new Error(`${source}: term "${name}" also identifies ${previous.id} in ${previous.source}`);
++        concepts.set(key, concept);
++      }
++    }
++  }
++  return concepts;
++}
++
++function mentionedNames(record, patterns) {
++  const prose = [
++    record.title,
++    record.preamble,
++    record.context,
++    record.trigger,
++    record.decision,
++    record.consequences,
++    record.alternatives,
++    ...(record.extraSections ?? []).flatMap(({ heading, body }) => [heading, body]),
++  ];
++  return patterns.filter(({ regex }) => prose.some((field) => field && regex.test(field))).map(({ name }) => name);
++}
++
++function findFeatureConcept(query, concepts) {
++  const key = normalize(query);
++  if (key.startsWith("rule:")) return undefined;
++  if (!key.startsWith("concept:")) return concepts.get(key);
++  const id = key.slice("concept:".length);
++  const concept = concepts.get(id);
++  return concept?.id === id ? concept : undefined;
++}
++
++function describeFeatureConcept(concept, records) {
++  const names = [concept.label, ...concept.aliases.map(({ name }) => name)];
++  const patterns = names.map((name) => {
++    const phrase = name.trim().split(/\s+/u).map(RegExp.escape).join("\\s+");
++    return { name, regex: new RegExp(`(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}])${phrase}(?![\\p{L}\\p{M}\\p{N}\\p{Pc}])`, "iu") };
++  });
++  const mentions = [];
++  for (const record of records.toSorted((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }))) {
++    const matched = mentionedNames(record, patterns);
++    if (matched.length) mentions.push(`  ${record.id} — ${record.title} [${record.status}] (${matched.join(", ")})`);
++  }
++  return [
++    `${concept.label} (${concept.id})`,
++    concept.definition,
++    ...(concept.aliases.length ? [`Aliases: ${names.slice(1).join(", ")}`] : []),
++    ...concept.aliases.flatMap(({ name, decision }) =>
++      decision ? [`Alias source for ${name}: ${decision.id} — ${decision.title} (${decision.date ?? "undated"}, ${decision.status})`] : [],
++    ),
++    `Source: ${concept.source}`,
++    "",
++    "Name mentions in ADR titles and prose",
++    ...(mentions.length ? mentions : ["  No matching ADRs."]),
++  ].join("\n");
++}
++
++export function describeTerm(query, concepts, records, policyTerms) {
++  const concept = findFeatureConcept(query, concepts);
++  const matches = policyTerms.map(({ qualifiedId }) => qualifiedId);
++  if (concept) matches.unshift(`concept:${concept.id}`);
++  if (!matches.length) throw new Error(`Unknown term: ${query}`);
++  if (matches.length > 1) throw new Error(`Ambiguous term: ${query}. Choose one of ${matches.join(", ")}`);
++  return concept ? describeFeatureConcept(concept, records) : policyTerms[0].description;
++}
+diff --git a/scripts/adr-term-lookup.test.mjs b/scripts/adr-term-lookup.test.mjs
+new file mode 100644
+index 0000000..0937ecf
+--- /dev/null
++++ b/scripts/adr-term-lookup.test.mjs
+@@ -0,0 +1,188 @@
++import assert from "node:assert/strict";
++import { spawnSync } from "node:child_process";
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import test from "node:test";
++import { fileURLToPath } from "node:url";
++import { stringify } from "yaml";
++
++const cli = fileURLToPath(new URL("./adr-rules.mjs", import.meta.url));
++const catalog = {
++  "local-ci": { label: "Local CI", aliases: ["Agent CI"], definition: "Execute the repository workflow locally." },
++};
++
++function fixture(t) {
++  const root = mkdtempSync(join(tmpdir(), "adr-terms-"));
++  t.after(() => rmSync(root, { force: true, recursive: true }));
++  function write(path, content) {
++    const target = join(root, path);
++    mkdirSync(dirname(target), { recursive: true });
++    writeFileSync(target, content);
++  }
++  function spec(domain, frontmatter) {
++    write(`specs/${domain}/spec.md`, `---\n${stringify(frontmatter)}---\n\n# Specification\n`);
++  }
++  function record(id, title, prose = {}, log = "docs/adrs") {
++    write(
++      `${log}/implemented/${id}-decision.yaml`,
++      stringify({ adrSchema: 1, id, date: "2026-03-01", status: "implemented", title, context: "Fixture.", decision: "Adopt.", ...prose }),
++    );
++  }
++  function run(...args) {
++    return spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: "utf8" });
++  }
++  return { write, spec, record, run };
++}
++
++test("the current name, historical alias, and ID find the same definition and exact name mentions", (t) => {
++  const { write, spec, record, run } = fixture(t);
++  spec("build", { concepts: catalog });
++  write("specs/plain/spec.md", "# Plain specification\n");
++  spec("unrelated", { version: 3 });
++  record("ADR-002", "Move the command", { extraSections: [{ heading: "Migration", body: "Run Local\nCI. Local CI is available." }] });
++  record("ADR-001", "Use Agent CI");
++  record("ADR-003", "Agent Cinder", { context: "Sublocal CI and local CIs are different.", trigger: "First use of a subagent CI." });
++  const byAlias = run("--term", "AGENT ci");
++  assert.equal(byAlias.status, 0, byAlias.stderr);
++  assert.equal(byAlias.stdout, run("--term", "Local CI").stdout);
++  assert.equal(byAlias.stdout, run("--term", "local-ci").stdout);
++  assert.match(byAlias.stdout, /local-ci/);
++  assert.match(byAlias.stdout, /Execute the repository workflow locally\./);
++  assert.match(byAlias.stdout, /specs\/build\/spec\.md/);
++  assert.match(byAlias.stdout, /ADR-001 .*Use Agent CI/);
++  assert.match(byAlias.stdout, /ADR-002 .*Move the command/);
++  assert.doesNotMatch(byAlias.stdout, /ADR-003/);
++  assert.equal(byAlias.stdout.split("\n").filter((line) => line.includes("ADR-002")).length, 1);
++});
++
++test("the glossary reports a definition even before a decision mentions it", (t) => {
++  const { spec, record, run } = fixture(t);
++  spec("build", { concepts: { build: { label: "C++", definition: "A programming language." } } });
++  record("ADR-001", "C compiler");
++  const result = run("--term", "c++");
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /No matching ADRs/);
++  record("ADR-002", "Use C++");
++  assert.match(run("--term", "build").stdout, /ADR-002 .*Use C\+\+/);
++  const unknown = run("--term", "compiler");
++  assert.equal(unknown.status, 1);
++  assert.match(unknown.stderr, /Unknown term: compiler/);
++});
++
++test("a name cannot resolve to two concepts across feature specs", (t) => {
++  const { spec, record, run } = fixture(t);
++  record("ADR-001", "Use Agent CI");
++  spec("build", { concepts: catalog });
++  spec("tools", { concepts: { runner: { label: "Another runner", definition: "A different tool.", aliases: ["agent ci"] } } });
++  const result = run("--check");
++  assert.equal(result.status, 1);
++  assert.match(result.stderr, /agent ci/i);
++  assert.match(result.stderr, /specs\/build\/spec\.md/);
++  assert.match(result.stderr, /specs\/tools\/spec\.md/);
++});
++
++test("a feature's broken vocabulary is rejected even when the log only contains ordinary decisions", (t) => {
++  const { spec, record, run } = fixture(t);
++  record("ADR-001", "An ordinary decision");
++  spec("build", { concepts: { "local-ci": { label: "Local CI" } } });
++  const result = run("--write-index");
++  assert.equal(result.status, 1);
++  assert.match(result.stderr, /specs\/build\/spec\.md: concepts:.*definition/);
++});
++
++test("specs opt into the glossary independently of unrelated metadata and Markdown rules", (t) => {
++  const { write, record, run } = fixture(t);
++  record("ADR-001", "Use Agent CI");
++  write("specs/unrelated/spec.md", "---\nprimary: &name Metadata\nsecondary: *name\n---\n# Notes\n");
++  write("specs/custom/spec.md", "---\nnot-yaml: [unclosed\n---\n# Notes\n");
++  write("specs/plain/spec.md", "---\nHere are two [Markdown](links).\n---\n# Notes\n");
++  write("specs/notes/spec.md", "---\nA plain Markdown file.\n");
++  write("specs/build/spec.md", `---\nprimary: &name Metadata\nsecondary: *name\n${stringify({ concepts: catalog })}---\n# Build\n`);
++  const valid = run("--check");
++  assert.equal(valid.status, 0, valid.stderr);
++  assert.match(run("--term", "Agent CI").stdout, /Execute the repository workflow/);
++});
++
++test("an unclosed vocabulary block identifies the participating spec", (t) => {
++  const { write, record, run } = fixture(t);
++  record("ADR-001", "Use Agent CI");
++  write("specs/build/spec.md", `---\n${stringify({ concepts: catalog })}\n# Build\n`);
++  const invalid = run("--write-index");
++  assert.equal(invalid.status, 1);
++  assert.match(invalid.stderr, /specs\/build\/spec\.md: unterminated.*frontmatter/);
++  write("specs/build/spec.md", "---\nconcepts: [unclosed\n---\n# Build\n");
++  const malformed = run("--check");
++  assert.equal(malformed.status, 1);
++  assert.match(malformed.stderr, /specs\/build\/spec\.md: concepts:/);
++});
++
++test("aliases must distinguish spellings after case and whitespace normalization", (t) => {
++  const { spec, record, run } = fixture(t);
++  record("ADR-001", "Use Agent CI");
++  spec("build", { concepts: { abc: { label: "ABC", aliases: [" ABC "], definition: "A sample." } } });
++  const invalid = run("--check");
++  assert.equal(invalid.status, 1);
++  assert.match(invalid.stderr, /duplicate.*(?:label|alias).*abc/i);
++});
++
++test("a sourced alias identifies the canonical decision even when a pilot reuses its ID", (t) => {
++  const { write, spec, record, run } = fixture(t);
++  spec("build", {
++    concepts: { "local-ci": { ...catalog["local-ci"], aliases: [{ name: "Agent CI", source: "ADR-053" }, "Workflow runner"] } },
++  });
++  record("ADR-053", "Adopt the new runner name", { date: "2026-08-17" });
++  write("docs/adrs/implemented/ADR-015-legacy.md", "# An unrelated legacy decision\n");
++  record("ADR-053", "A different pilot decision", {}, "pilot");
++  record("ADR-002", "Use the workflow runner", {}, "pilot");
++  const lookup = run("--records", "pilot", "--term", "Agent CI");
++  assert.equal(lookup.status, 0, lookup.stderr);
++  assert.equal(lookup.stdout, run("--records", "pilot", "--term", "concept:local-ci").stdout);
++  assert.equal(run("--records", "pilot", "--check").status, 0);
++  const [definition, mentions] = lookup.stdout.split("Name mentions in ADR titles and prose");
++  assert.match(definition, /Agent CI[^\n]*ADR-053[^\n]*Adopt the new runner name[^\n]*2026-08-17/);
++  assert.match(definition, /Workflow runner/);
++  assert.doesNotMatch(lookup.stdout, /A different pilot decision/);
++  assert.match(mentions, /ADR-002.*Use the workflow runner/);
++  assert.doesNotMatch(mentions, /ADR-053/);
++});
++
++test("validation and index refresh catch missing canonical alias decisions even when the pilot has the same ID", (t) => {
++  const { spec, record, run } = fixture(t);
++  spec("build", { concepts: { "local-ci": { ...catalog["local-ci"], aliases: [{ name: "Agent CI", source: "ADR-053" }] } } });
++  record("ADR-053", "An unrelated pilot decision", {}, "pilot");
++  for (const command of ["--term", "--check", "--write-index"]) {
++    const args = command === "--term" ? [command, "Agent CI"] : [command];
++    const checked = run("--records", "pilot", ...args);
++    assert.equal(checked.status, 1);
++    assert.match(checked.stderr, /specs\/build\/spec\.md.*Agent CI.*ADR-053.*docs\/adrs/);
++  }
++});
++
++test("an ordinary log can look up a declared gate from flow-style spec frontmatter without package metadata", (t) => {
++  const { write, record, run } = fixture(t);
++  record("ADR-001", "An ordinary decision");
++  write(
++    "specs/quality-gate/spec.md",
++    '---\n{gateTerms: {old: {script: verify, definition: "Historical full check.", retired: true}}}\n---\n# Quality gate\n',
++  );
++  const result = run("--term", "rule:local-mutation-testing/old");
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /Historical full check\./);
++});
++
++test("a qualified name selects one meaning when a feature concept shares a policy term ID", (t) => {
++  const { spec, record, run } = fixture(t);
++  record("ADR-001", "Use an old spelling");
++  spec("quality-gate", {
++    concepts: { old: { label: "Old spelling", definition: "Historical product name.", aliases: ["rule:local-mutation-testing/old"] } },
++    gateTerms: { old: { script: "verify", definition: "Historical gate policy.", retired: true } },
++  });
++  const ambiguous = run("--term", "old");
++  assert.equal(ambiguous.status, 1);
++  assert.match(ambiguous.stderr, /Ambiguous term: old/);
++  assert.match(ambiguous.stderr, /concept:old/);
++  assert.match(ambiguous.stderr, /rule:local-mutation-testing\/old/);
++  assert.match(run("--term", "concept:old").stdout, /Historical product name\./);
++  assert.match(run("--term", "rule:local-mutation-testing/old").stdout, /Historical gate policy\./);
++});
+diff --git a/specs/adr-rules/concepts.schema.json b/specs/adr-rules/concepts.schema.json
+new file mode 100644
+index 0000000..8cd8618
+--- /dev/null
++++ b/specs/adr-rules/concepts.schema.json
+@@ -0,0 +1,36 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Feature vocabulary",
++  "type": "object",
++  "propertyNames": { "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
++  "additionalProperties": {
++    "type": "object",
++    "additionalProperties": false,
++    "required": ["label", "definition"],
++    "properties": {
++      "label": { "$ref": "#/definitions/name" },
++      "definition": { "type": "string", "pattern": "\\S" },
++      "aliases": {
++        "type": "array",
++        "uniqueItems": true,
++        "items": {
++          "oneOf": [
++            { "$ref": "#/definitions/name" },
++            {
++              "type": "object",
++              "additionalProperties": false,
++              "required": ["name", "source"],
++              "properties": {
++                "name": { "$ref": "#/definitions/name" },
++                "source": { "type": "string", "pattern": "^ADR-[0-9]{3,}$" }
++              }
++            }
++          ]
++        }
++      }
++    }
++  },
++  "definitions": {
++    "name": { "type": "string", "pattern": "^(?=.*\\S)[^\\r\\n]+$" }
++  }
++}

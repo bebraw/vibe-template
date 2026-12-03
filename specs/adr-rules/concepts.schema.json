@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Feature vocabulary",
+  "type": "object",
+  "propertyNames": { "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["label", "definition"],
+    "properties": {
+      "label": { "$ref": "#/definitions/name" },
+      "definition": { "type": "string", "pattern": "\\S" },
+      "aliases": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "oneOf": [
+            { "$ref": "#/definitions/name" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "source"],
+              "properties": {
+                "name": { "$ref": "#/definitions/name" },
+                "source": { "type": "string", "pattern": "^ADR-[0-9]{3,}$" }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "definitions": {
+    "name": { "type": "string", "pattern": "^(?=.*\\S)[^\\r\\n]+$" }
+  }
+}

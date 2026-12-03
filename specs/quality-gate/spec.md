@@ -1,4 +1,11 @@
 ---
+concepts:
+  local-ci:
+    label: Local CI
+    aliases:
+      - name: Agent CI
+        source: ADR-053
+    definition: The tool that runs the repository's GitHub Actions workflow locally in Docker.
 gateTerms:
   all-changes-local-gate:
     script: quality:gate

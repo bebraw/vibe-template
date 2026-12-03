@@ -91,6 +91,41 @@ test("draft review compares project answers in the project's vocabulary", (t) =>
   assert.equal(run("--json").stdout, before);
 });
 
+test("the history table follows a project's predecessor links and resolves its answer meanings", (t) => {
+  const { run } = fixture(t);
+  const result = run("--history", rule);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /ADR-008[^\n]*ADR-002/);
+  assert.match(result.stdout, /Who can read a public archive\?[^\n]*Signed-in members\.[^\n]*Every visitor\./);
+  assert.match(run("--history", "missing-rule").stderr, /Unknown rule: missing-rule/);
+  assert.match(run("--history").stderr, /Usage:/);
+});
+
+test("the evidence query shows current answers when a cited file is removed and check still reports the missing evidence", (t) => {
+  const { root, run } = fixture(t);
+  rmSync(join(root, head.evidence));
+  const result = run("--evidence", "unrelated.md", "./" + head.evidence);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /ADR-002/);
+  assert.match(result.stdout, /Every visitor\./);
+  assert.ok(result.stdout.includes(head.evidence));
+  assert.doesNotMatch(result.stdout, /ADR-008|Signed-in members\./);
+  const check = run("--check");
+  assert.equal(check.status, 1);
+  assert.ok(check.stderr.includes(head.evidence));
+  assert.match(run("--evidence").stderr, /Usage:/);
+});
+
+test("looking up a project answer reports the revisions selecting it for its question", (t) => {
+  const { run } = fixture(t);
+  const answer = run("--term", "rule:archive-access/public/members");
+  assert.equal(answer.status, 0, answer.stderr);
+  assert.match(answer.stdout, /Who can read a public archive\?/);
+  assert.match(answer.stdout, /Signed-in members\./);
+  assert.match(answer.stdout, /ADR-008/);
+  assert.doesNotMatch(answer.stdout, /ADR-002/);
+});
+
 test("index generation keeps the marker text in an answer visible and repeatable", (t) => {
   const { glossary, run, index } = fixture(t);
   const questions = structuredClone(catalog[rule].questions);

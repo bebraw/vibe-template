@@ -53,6 +53,19 @@ test("links the current gate policy and its decision history from the ADR index"
       "- `npm run quality:gate:deep` runs incremental mutation testing.",
       "",
       "History [ADR-022](implemented/ADR-022-add-mutation-testing-gate.yaml) → [ADR-043](implemented/ADR-043-make-local-mutation-opt-in.yaml)",
+      "",
+      "<details>",
+      "<summary>Compare revisions</summary>",
+      "",
+      "<!-- prettier-ignore -->",
+      "| Gate and scope | [ADR-022](implemented/ADR-022-add-mutation-testing-gate.yaml) | [ADR-043](implemented/ADR-043-make-local-mutation-opt-in.yaml) (current) |",
+      "| --- | --- | --- |",
+      "| `npm run quality:gate` · The routine local check. | Full | Skip |",
+      "| `npm run quality:gate:deep` · The explicit local depth check. | — | Incremental |",
+      "",
+      "A dash marks a gate scope with no declaration in that revision.",
+      "",
+      "</details>",
     ].join("\n"),
   );
 });
@@ -84,6 +97,31 @@ test("encodes a hash in a YAML source filename and links to the file itself", ()
   const index = output.renderRuleIndex([{ id: rule.id, history: [current] }], definitions);
   assert.match(index, /\[ADR-043\]\(implemented\/ADR-043-name%23tag\.yaml\)/);
   assert.doesNotMatch(index, /#context/);
+});
+
+test("the index compares project revisions relative to its own directory and treats table vocabulary as literal text", () => {
+  const project = {
+    id: "visibility",
+    history: [
+      { adr: "ADR-008", source: "specs/archive/log/implemented/ADR-008-early.yaml", answers: { public: "all" } },
+      {
+        adr: "ADR-002",
+        source: "specs/archive/log/implemented/ADR-002-#(late).yaml",
+        answers: { public: "members" },
+        evidence: "specs/archive/access.test.mjs",
+      },
+    ],
+  };
+  const definition = {
+    questions: { public: { question: "View | edit?", options: { all: "<everyone>", members: "[members](https://example.test/)" } } },
+    evidenceLabel: "Verification",
+  };
+  const result = output.renderRuleIndex([project], { visibility: definition }, "specs/archive/log");
+  const [summary, comparison] = result.split("<summary>Compare revisions</summary>");
+  assert.ok(summary.includes("[Verification](../access.test.mjs)"));
+  assert.ok(comparison.includes("[ADR-002](implemented/ADR-002-%23%28late%29.yaml) (current)"));
+  assert.ok(comparison.includes("| View &#124; edit? | &lt;everyone&gt; | \\[members\\](https://example.test/) |"));
+  assert.doesNotMatch(comparison, /Current evidence|Verification|^#+ /m);
 });
 
 const start = "<!-- adr-rules:start -->";

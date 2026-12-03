@@ -1,0 +1,19 @@
+adrSchema: 1
+id: ADR-083
+title: Derive decision views from the log and keep historical names in feature specs
+status: implemented
+date: 2026-12-03
+amends:
+  - ADR-077
+context: |
+  Comparing mutation policy across decisions requires distinguishing a gate that explicitly skips testing from one a revision never mentions. Following a decision's successors also requires reading links that may appear only on another record. A third lookup crosses a rename. ADR-053 documents the change from Agent CI to Local CI and preserves the earlier name in historical prose.
+decision: |
+  Render rule comparisons from validated predecessor chains and decision relationships from the declarations at either end. Display the comparisons in the existing ADR index. For a changed-file review, look up each supplied path in the current revisions' evidence citations and show the corresponding expectations.
+
+  A feature may publish a stable concept ID, a label, a definition and historical aliases in its spec. An alias can cite the primary-log ADR that establishes the name. Read its date, status and title from that decision, including when a pilot log reuses the same ID. Use the same concept ID across a rename. Give a materially different meaning a fresh ID and retain the earlier definition.
+
+  Offer one term lookup across feature concepts and the existing typed policy vocabularies. For a feature concept, report literal name mentions in decision titles and prose. For a policy term, report the revisions that explicitly use it and the value they select. If a short name identifies several terms, list their qualified IDs so the reader can choose the intended meaning. [Query contract](../../../specs/adr-rules/spec.md#decision-and-term-lookup)
+consequences: |
+  Readers can compare revisions, find a successor from either record, and find the decision behind the Local CI rename by either name. One feature owns each concept. A reviewer judges whether the meaning is continuous across a rename and whether a mention is relevant to the question. A changed or removed evidence file can still lead a reviewer to the current expectation. The separate validation command checks the citation on disk.
+alternatives: |
+  Requiring term IDs and reciprocal links on every ADR would give authors precise control over each search result. It would also require editing historical records for names and relationships already present in the log. A central glossary would make browsing easy but split each feature's vocabulary from its contract.

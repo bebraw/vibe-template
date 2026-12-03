@@ -3,6 +3,8 @@ id: ADR-062
 title: Retain Durable Implementation Context
 status: implemented
 date: 2026-09-08
+amends:
+  - ADR-051
 context: |-
   Project Start establishes a closed product loop and safe pruning boundaries, but later prompts may omit the audience, reviewed inputs, or persistent requirements supplied during initialization. An agent can then lose useful context, change working behavior while restyling, or mistake possible future capabilities for authorized work.
 

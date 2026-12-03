@@ -1,22 +1,10 @@
-import { posix } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { evidenceReferences } from "./adr-rule-history.mjs";
+import { markdownLink, markdownText, renderHistoryTable } from "./adr-policy-history-view.mjs";
 
-function indexLink(recordsDir, label, target, fragment) {
-  const pathname = posix.relative(recordsDir, target).split("/").map(encodeURIComponent).join("/");
-  return `[${label}](${pathname}${fragment ? "#" + encodeURIComponent(fragment) : ""})`;
-}
-
-function decisionRows(decision, definition, markdown) {
+export function decisionRows(decision, definition, markdown) {
   function label(text) {
-    if (!markdown) return text;
-    return text
-      .trim()
-      .replace(/\s*[\r\n]+\s*/g, " ")
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replace(/[\\`*_[\]~]/g, "\\$&");
+    return markdown ? markdownText(text) : text;
   }
   if (decision.answers) {
     return Object.entries(decision.answers).map(([key, choice]) => {
@@ -51,15 +39,32 @@ export function renderRuleIndex(histories, definitions, recordsDir = "docs/adrs"
     .map(({ id, history }) => {
       const current = history.at(-1);
       const definition = definitions[id];
-      const links = [indexLink(recordsDir, current.adr, current.source)];
+      const links = [markdownLink(recordsDir, current.adr, current.source)];
       const references = evidenceReferences(current);
       for (const reference of references) {
         const [file, fragment] = reference.split("#");
-        links.push(indexLink(recordsDir, references.length > 1 ? file : definition.evidenceLabel, file, fragment));
+        links.push(markdownLink(recordsDir, references.length > 1 ? file : definition.evidenceLabel, file, fragment));
       }
       const rows = decisionRows(current, definition, true).map((row) => `- ${row}`);
-      const chain = history.map(({ adr, source }) => indexLink(recordsDir, adr, source)).join(" → ");
-      return [`### \`${id}\``, "", `Current decision ${links.join(" · ")}`, "", ...rows, "", `History ${chain}`].join("\n");
+      const chain = history.map(({ adr, source }) => markdownLink(recordsDir, adr, source)).join(" → ");
+      const comparison = renderHistoryTable(history, definition, recordsDir);
+      return [
+        `### \`${id}\``,
+        "",
+        `Current decision ${links.join(" · ")}`,
+        "",
+        ...rows,
+        "",
+        `History ${chain}`,
+        "",
+        "<details>",
+        "<summary>Compare revisions</summary>",
+        "",
+        "<!-- prettier-ignore -->",
+        comparison,
+        "",
+        "</details>",
+      ].join("\n");
     })
     .join("\n\n");
 }

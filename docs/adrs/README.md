@@ -53,6 +53,24 @@ Current decision [ADR-046](implemented/ADR-046-scope-local-agent-ci-to-workflow-
 
 History [ADR-019](implemented/ADR-019-tighten-agent-workflow-guardrails.yaml) → [ADR-025](implemented/ADR-025-skip-agent-ci-for-docs-only-changes.yaml) → [ADR-046](implemented/ADR-046-scope-local-agent-ci-to-workflow-sensitive-changes.yaml)
 
+<details>
+<summary>Compare revisions</summary>
+
+<!-- prettier-ignore -->
+| Condition | [ADR-019](implemented/ADR-019-tighten-agent-workflow-guardrails.yaml) | [ADR-025](implemented/ADR-025-skip-agent-ci-for-docs-only-changes.yaml) | [ADR-046](implemented/ADR-046-scope-local-agent-ci-to-workflow-sensitive-changes.yaml) (current) |
+| --- | --- | --- | --- |
+| Documentation-only edits that preserve executable configuration, generated artifacts, package metadata, source code, and tests | — | Optional | — |
+| GitHub Actions workflow changes | — | — | Required |
+| Package metadata or dependency installation changes | — | — | Required |
+| Build or container setup changes | — | — | Required |
+| Browser CI setup changes | — | — | Required |
+| An explicit request for full PR or release readiness | — | — | Required |
+| Fallback · All other changes and requests, including routine source, test, tooling, or documentation work outside the listed cases | Required | Required | Optional |
+
+A dash marks a condition without an explicit setting. The fallback applies when no named condition matches.
+
+</details>
+
 ### `local-mutation-testing`
 
 Current decision [ADR-043](implemented/ADR-043-make-local-mutation-opt-in.yaml) · [Verification](../../scripts/run-quality-gate.test.mjs)
@@ -61,6 +79,20 @@ Current decision [ADR-043](implemented/ADR-043-make-local-mutation-opt-in.yaml) 
 - `npm run quality:gate:deep` runs incremental mutation testing.
 
 History [ADR-022](implemented/ADR-022-add-mutation-testing-gate.yaml) → [ADR-025](implemented/ADR-025-skip-agent-ci-for-docs-only-changes.yaml) → [ADR-028](implemented/ADR-028-use-incremental-local-mutation-gate.yaml) → [ADR-043](implemented/ADR-043-make-local-mutation-opt-in.yaml)
+
+<details>
+<summary>Compare revisions</summary>
+
+<!-- prettier-ignore -->
+| Gate and scope | [ADR-022](implemented/ADR-022-add-mutation-testing-gate.yaml) | [ADR-025](implemented/ADR-025-skip-agent-ci-for-docs-only-changes.yaml) | [ADR-028](implemented/ADR-028-use-incremental-local-mutation-gate.yaml) | [ADR-043](implemented/ADR-043-make-local-mutation-opt-in.yaml) (current) |
+| --- | --- | --- | --- | --- |
+| `npm run quality:gate` · The local quality gate required before any change was ready, including documentation-only edits. | Full | — | — | — |
+| `npm run quality:gate` · The local readiness check for ordinary non-documentation changes. | — | Full | Incremental | Skip |
+| `npm run quality:gate:deep` · The extended local readiness check a contributor explicitly requests. | — | — | — | Incremental |
+
+A dash marks a gate scope with no declaration in that revision.
+
+</details>
 
 <!-- adr-rules:end -->
 
@@ -150,6 +182,7 @@ History [ADR-022](implemented/ADR-022-add-mutation-testing-gate.yaml) → [ADR-0
 | [ADR-080](./implemented/ADR-080-use-prettier-fast-cli-for-full-checks.yaml)              | Implemented | Run full formatting checks with Prettier's bundled fast CLI.                                      |
 | [ADR-081](./implemented/ADR-081-offer-local-mutation-feedback.yaml)                      | Implemented | Offer fast local mutation feedback and keep Stryker as the CI authority.                          |
 | [ADR-082](./implemented/ADR-082-automate-skill-distribution-checks.yaml)                 | Implemented | Check skill mirrors and catalog links in the fast gate and centralize the web guidance command.   |
+| [ADR-083](./implemented/ADR-083-query-decision-history-and-terminology.yaml)             | Implemented | Derive decision views from the log and keep historical names in feature specs.                    |
 
 ## Creating A New ADR
 
@@ -163,6 +196,18 @@ History [ADR-022](implemented/ADR-022-add-mutation-testing-gate.yaml) → [ADR-0
 8. Update the ADR table in this file.
 
 ## Search Tips
+
+Expand **Compare revisions** under a current typed rule above to see when its answer changed. The CLI also follows amendments, resolves historical names to their source decisions, and shows where a policy term was used. During review, pass changed file paths to `--evidence` to see which current rules cite them. [Query contract](../../specs/adr-rules/spec.md#decision-and-term-lookup)
+
+```bash
+node scripts/adr-rules.mjs --history local-mutation-testing
+node scripts/adr-rules.mjs --related ADR-020
+node scripts/adr-rules.mjs --term "Agent CI"
+node scripts/adr-rules.mjs --term baseline-local-gate
+node scripts/adr-rules.mjs --evidence scripts/run-quality-gate.test.mjs AGENTS.md
+```
+
+For a free-text search across the log, use `rg`.
 
 ```bash
 rg "^status:" docs/adrs -g "*.yaml"

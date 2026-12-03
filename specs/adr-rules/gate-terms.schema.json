@@ -5,6 +5,7 @@
   "minProperties": 1,
   "additionalProperties": false,
   "properties": {
+    "concepts": { "$ref": "concepts.schema.json" },
     "localCi": {
       "type": "object",
       "additionalProperties": false,

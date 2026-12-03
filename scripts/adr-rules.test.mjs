@@ -56,6 +56,32 @@ test("decisions without semantic rules need no glossary or project tooling at an
 });
 
 const baseline = { id, gates: { baseline: "none" }, evidence: "checks/local.test.mjs" };
+
+test("a pilot log finds a feature concept by its old name and follows a one-sided relationship", (t) => {
+  const { root, index } = repository(t);
+  const before = readFileSync(index);
+  const pilot = "specs/archive/pilot";
+  mkdirSync(join(root, pilot, "implemented"), { recursive: true });
+  writeFileSync(
+    join(root, "specs/archive/spec.md"),
+    "---\n" +
+      stringify({ concepts: { collection: { label: "Collection", aliases: ["Card box"], definition: "A set of cards." } } }) +
+      "---\n",
+  );
+  writeRecord(join(root, "docs/adrs/implemented/ADR-015-primary.yaml"), { ...decision, id: "ADR-015", title: "Keep a card box" });
+  writeRecord(join(root, pilot, "implemented/ADR-001-old.yaml"), { ...decision, title: "Use a card box", amendedBy: ["ADR-002"] });
+  writeRecord(join(root, pilot, "implemented/ADR-002-new.yaml"), { ...decision, id: "ADR-002", title: "Rename the collection" });
+  const term = run(root, "--records", pilot, "--term", "Card box");
+  assert.equal(term.status, 0, term.stderr);
+  assert.match(term.stdout, /A set of cards\./);
+  assert.match(term.stdout, /ADR-001/);
+  assert.match(term.stdout, /ADR-002/);
+  assert.doesNotMatch(term.stdout, /ADR-015/);
+  const related = run(root, "--records", pilot, "--related", "ADR-002");
+  assert.equal(related.status, 0, related.stderr);
+  assert.match(related.stdout, /amends[^\n]*ADR-001/i);
+  assert.deepEqual(readFileSync(index), before);
+});
 const gateTerms = { baseline: { script: "verify", definition: "Local readiness." } };
 
 function writeGlossary(root, terms, localCi) {
@@ -63,6 +89,16 @@ function writeGlossary(root, terms, localCi) {
   writeFileSync(path, "---\n" + stringify({ gateTerms: terms, localCi }) + "---\n");
   return path;
 }
+
+test("a declared gate can be looked up before a project publishes the policy or installs its scripts", (t) => {
+  const { root } = repository(t);
+  mkdirSync(join(root, "specs/quality-gate"), { recursive: true });
+  writeGlossary(root, gateTerms);
+  const lookup = run(root, "--term", "baseline");
+  assert.equal(lookup.status, 0, lookup.stderr);
+  assert.match(lookup.stdout, /Local readiness\./);
+  assert.match(lookup.stdout, /npm run verify/);
+});
 
 test("a downstream project can publish a Local CI history with only its readiness glossary and command", (t) => {
   const { root } = repository(t);

@@ -1,0 +1,28 @@
+{
+  "id": "2026-12-03-adr-views",
+  "title": "Query decision relationships, policy history, terminology and evidence",
+  "status": "implemented",
+  "risk": "low",
+  "adrs": ["docs/adrs/implemented/ADR-083-query-decision-history-and-terminology.yaml"],
+  "touches": [
+    "docs/adrs/README.md",
+    "scripts/adr-record.mjs",
+    "scripts/adr-rules.mjs",
+    "scripts/adr-rules.test.mjs",
+    "scripts/adr-rule-project.test.mjs",
+    "scripts/adr-rule-output*.mjs",
+    "scripts/adr-decision-log.mjs",
+    "scripts/adr-decision-view*.mjs",
+    "scripts/adr-evidence-view*.mjs",
+    "scripts/adr-policy-history-view*.mjs",
+    "scripts/adr-policy-terms*.mjs",
+    "scripts/adr-term-lookup*.mjs",
+    "specs/adr-rules/",
+    "specs/quality-gate/spec.md"
+  ],
+  "checks": [
+    "node --test scripts/adr-*.test.mjs scripts/migrate-adrs.test.mjs",
+    "node scripts/adr-rules.mjs --check",
+    "npm run quality:gate"
+  ]
+}

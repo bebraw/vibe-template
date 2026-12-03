@@ -12,7 +12,39 @@ Use separate fields for the trigger, consequences, alternatives, or a preamble w
 
 The optional `amends`, `amendedBy`, `supersedes`, `supersededBy`, `partiallySupersedes`, and `partiallySupersededBy` fields contain ADR IDs. The validator checks each target exists and differs from the source. Record each direction explicitly when warranted. Keep the specific clauses affected in the prose. A partial replacement retains the applicable lifecycle status. An incoming relationship can exist without its inverse.
 
-The CLI in `scripts/adr-rules.mjs` assembles the record reader, rule histories, and index renderer. The shared reader in `scripts/adr-record.mjs` applies the same schema to authoring, queries, and migration. Only the one-time migration command imports the legacy Markdown reader. A normal query reads the log and glossary. An explicit index refresh writes the generated block in `docs/adrs/README.md`.
+The CLI in `scripts/adr-rules.mjs` assembles the record reader, rule histories, and index renderer. The shared reader in `scripts/adr-record.mjs` applies the same schema to authoring, queries, and migration. The log reader in `scripts/adr-decision-log.mjs` selects the lifecycle directories and locates cited decisions. Only the one-time migration command imports the legacy Markdown reader. A normal query reads the log and glossary. An explicit index refresh writes the generated block in `docs/adrs/README.md`.
+
+### Decision and term lookup
+
+`--related ADR-020` shows the selected decision and its direct neighbors across the lifecycle directories. It reads all six relationship fields from both ends and labels each relationship from the selected decision's perspective. ADR-020 points back to its predecessor in this view because ADR-016 identifies ADR-020 as its successor. A reciprocal declaration produces one row. Distinct relationship kinds between the same two decisions produce separate rows. [Decision view and glossary ownership](../../docs/adrs/implemented/ADR-083-query-decision-history-and-terminology.yaml)
+
+`--term "Agent CI"` finds the Local CI concept by its historical name. It shows the definition, owning spec, and the decision that documents the rename, followed by each ADR whose title or prose mentions a current or historical name. Matches include extra section headings and bodies. Lookup ignores case and matches whole names across whitespace. A mention can occur in an alternative the authors rejected. Open the decision to see how they used the term. The pilot lives in the [quality-gate spec](../quality-gate/spec.md).
+
+To publish a concept, start the owning `specs/<domain>/spec.md` with YAML frontmatter delimited by `---` lines. Write `concepts:` at the start of a line in that block.
+
+```yaml
+concepts:
+  local-ci:
+    label: Local CI
+    aliases:
+      - name: Agent CI
+        source: ADR-053
+    definition: The tool that runs the repository's GitHub Actions workflow locally in Docker.
+```
+
+Each entry requires a stable ID, label and definition. Aliases are optional. Use a string for an alias, or a `{name, source}` pair to credit a decision. A cited ADR must exist under `docs/adrs/`. Term lookup displays its title, date when available, and status before the list of mentions. Term lookup, validation, and index refresh report missing alias sources. An ID or name must resolve to one feature concept across participating specs. Labels and aliases must be distinct after ignoring case and normalizing whitespace. Keep a former label as an alias when the same concept is renamed. Introduce a new ID and retain the old definition when the meaning changes. Reviewers assess changes in meaning. A feature can omit the glossary entirely. [Concept schema](concepts.schema.json)
+
+`--term baseline-local-gate` shows the gate's definition, command, active or retired status, and the published revisions that explicitly assign it a mutation mode. The same lookup accepts Local CI conditions, built-in outcome IDs, and a project's question and answer IDs. A named readiness condition shows the current fallback separately. A question lists its answer meanings. An answer lists the revisions that selected it for that question. A declared term can be queried before its first published use.
+
+When a short ID has several meanings, the diagnostic lists the choices. Select a feature concept with `concept:<id>`, a gate, case, or project question with `rule:<rule-id>/<id>`, a built-in outcome with `rule:<rule-id>/outcomes/<id>`, or a project answer with `rule:<rule-id>/<question-id>/<answer-id>`. Each definition stays in its original vocabulary.
+
+`--records <directory>` scopes decisions, policy histories, project questions, evidence lookups, and name mentions to the selected log. Feature concepts and quality-gate terms come from the project specs. An alias source always resolves against the primary log, even if the pilot contains an unrelated decision with the same ID. View commands print to standard output.
+
+### Reviewing changed evidence
+
+Pass one or more changed repository-relative file paths to `--evidence`. For example, `node scripts/adr-rules.mjs --evidence scripts/run-quality-gate.test.mjs AGENTS.md` finds ADR-043's mutation settings and ADR-046's readiness conditions. A citation to a Markdown heading matches the containing file and retains its fragment in the output.
+
+The command reports each matching current rule with its explicit expectations. It also lists supplied paths without current citations. Matches come from declared evidence in the terminal revision of each published rule. A path still matches when a change removes the file or its heading. Use `--check` to validate the references against the working tree. A reviewer determines whether a change affects the policy.
 
 ### One-time Markdown migration
 
@@ -82,16 +114,23 @@ Draft review is read-only. Published queries, JSON, and the index continue to us
 
 ### Query and verification
 
-| Command                                             | Result                                                                                                                                                                |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node scripts/adr-rules.mjs`                        | Show current typed rules.                                                                                                                                             |
-| `node scripts/adr-rules.mjs local-mutation-testing` | Show which gates run mutation testing and trace their revisions.                                                                                                      |
-| `node scripts/adr-rules.mjs local-ci-readiness`     | Show when Local CI is required or may be skipped and trace the decisions that changed this guidance.                                                                  |
-| `node scripts/adr-rules.mjs --json`                 | Emit `terms` and a `rules` array. Each rule has an `id` and ordered `history`. When the Local CI glossary is present, also emit `localCi`.                            |
-| `node scripts/adr-rules.mjs --check`                | Check metadata, references to npm scripts and evidence files, and the generated index section without writing files. A stale section or invalid rule fails the check. |
-| `node scripts/adr-rules.mjs --write-index`          | Refresh only the section between the `adr-rules:start` and `adr-rules:end` comments in the ADR index.                                                                 |
-| `node --test scripts/run-quality-gate.test.mjs`     | Exercise baseline and deep gate selection through the runner.                                                                                                         |
-| `node --test scripts/adr-rules.test.mjs`            | Verify the portable validator and queries against disposable projects.                                                                                                |
+`--history <rule-id>` compares every published revision in predecessor order and marks the current decision. Each row represents a gate scope, a readiness condition, or a project-owned question. An absent value means that revision made no explicit declaration for the row. For Local CI, the fallback supplies the outcome when none of the named conditions matches. The table links to the source decisions and the command includes the current evidence. Each published rule in the generated index also has a collapsible comparison.
+
+| Command                                                   | Result                                                                                                                                     |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `node scripts/adr-rules.mjs`                              | Show current typed rules.                                                                                                                  |
+| `node scripts/adr-rules.mjs --history <rule-id>`          | Print a Markdown comparison of published revisions and their current evidence.                                                             |
+| `node scripts/adr-rules.mjs --related ADR-020`            | Find direct amendments and full or partial replacements declared from either end.                                                          |
+| `node scripts/adr-rules.mjs --term "Agent CI"`            | Find the concept by name and see which decisions mention its current label or aliases.                                                     |
+| `node scripts/adr-rules.mjs --term baseline-local-gate`   | Read a policy term's definition and see its explicit uses across revisions.                                                                |
+| `node scripts/adr-rules.mjs --evidence <file> [file ...]` | Find current rules that cite the supplied paths and show their expectations.                                                               |
+| `node scripts/adr-rules.mjs local-mutation-testing`       | Show which gates run mutation testing and trace their revisions.                                                                           |
+| `node scripts/adr-rules.mjs local-ci-readiness`           | Show when Local CI is required or may be skipped and trace the decisions that changed this guidance.                                       |
+| `node scripts/adr-rules.mjs --json`                       | Emit `terms` and a `rules` array. Each rule has an `id` and ordered `history`. When the Local CI glossary is present, also emit `localCi`. |
+| `node scripts/adr-rules.mjs --check`                      | Validate records, rule evidence, concept definitions and names, and the generated index section without writing files.                     |
+| `node scripts/adr-rules.mjs --write-index`                | Refresh only the section between the `adr-rules:start` and `adr-rules:end` comments in the ADR index.                                      |
+| `node --test scripts/run-quality-gate.test.mjs`           | Exercise baseline and deep gate selection through the runner.                                                                              |
+| `node --test scripts/adr-rules.test.mjs`                  | Verify the portable validator and queries against disposable projects.                                                                     |
 
 The CLI reads the repository from the current working directory. Normal commands validate the records in all lifecycle directories. Draft review checks the named proposal against the implemented history. Text queries show the gate scope alongside its command. JSON `terms` preserves both active and retired definitions. Each revision takes its rationale from the first paragraph of `context`.
 

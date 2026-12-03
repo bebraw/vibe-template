@@ -1,22 +1,16 @@
-import {
-  existsSync,
-  lstatSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { parsers } from "prettier/plugins/markdown";
-import { parseAdrRecord, parseGlossary, parseProjectRules, validateAdrRelations } from "./adr-record.mjs";
+import { findPrimaryDecision, readRecords, selectRecordsDir } from "./adr-decision-log.mjs";
+import { describeRelatedDecision } from "./adr-decision-view.mjs";
+import { describeEvidenceImpact } from "./adr-evidence-view.mjs";
+import { renderPolicyHistory } from "./adr-policy-history-view.mjs";
+import { findPolicyTerms } from "./adr-policy-terms.mjs";
+import { parseGlossary, parseOptionalPolicyTerms, parseProjectRules } from "./adr-record.mjs";
 import { evidenceReferences, resolveRuleHistories } from "./adr-rule-history.mjs";
 import { describeDraftRule, describeRule, renderRuleIndex, updateRuleIndex } from "./adr-rule-output.mjs";
+import { describeTerm, readFeatureConcepts } from "./adr-term-lookup.mjs";
 
-const stages = ["implemented", "accepted", "proposed"];
 const glossaryPath = "specs/quality-gate/spec.md";
 
 function recordGateCommand(seen, script, source) {
@@ -24,7 +18,11 @@ function recordGateCommand(seen, script, source) {
   seen.add(script);
 }
 
-function readGlossary() {
+function readGlossary({ required, includeUnusedTerms }) {
+  if (!required) {
+    if (includeUnusedTerms && existsSync(glossaryPath)) return parseOptionalPolicyTerms(readFileSync(glossaryPath, "utf8"), glossaryPath);
+    return {};
+  }
   const { gateTerms = {}, localCi } = parseGlossary(readFileSync(glossaryPath, "utf8"), glossaryPath);
   const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
   const seen = new Set();
@@ -99,10 +97,12 @@ function checkEvidence(reference, source) {
   }
 }
 
-function validateRevision(rule, vocabulary) {
+function validateRevision(rule, vocabulary, inspectEvidenceFiles = true) {
   const { source } = rule;
   if (!vocabulary) throw new Error(`${source}: missing glossary for ${rule.id}`);
-  for (const reference of evidenceReferences(rule)) checkEvidence(reference, source);
+  if (inspectEvidenceFiles) {
+    for (const reference of evidenceReferences(rule)) checkEvidence(reference, source);
+  }
   if (rule.answers) {
     for (const [key, choice] of Object.entries(rule.answers)) {
       if (!Object.hasOwn(vocabulary.questions, key)) throw new Error(`${source}: unknown question ${key} for ${rule.id}`);
@@ -119,48 +119,6 @@ function validateRevision(rule, vocabulary) {
     const { otherwise: _fallback, ...specific } = rule.cases;
     if (new Set(Object.values(specific)).size > 1) throw new Error(`${source}: overlapping cases must have the same outcome`);
   }
-}
-
-function readDecision(source, ids) {
-  const record = parseAdrRecord(readFileSync(source, "utf8"), source);
-  validateAdrRelations(record, ids, source);
-  const adr = record.id;
-  const rationale = record.context.trim().split(/\r?\n[ \t]*\r?\n/, 1)[0];
-  const { partiallySupersedes, partiallySupersededBy } = record;
-  const revisions = (record.rules ?? []).map((rule) => ({ ...rule, adr, source, rationale, partiallySupersedes, partiallySupersededBy }));
-  return { adr, revisions, source, status: record.status, gateTermReplacements: record.gateTermReplacements };
-}
-
-function decisionFiles(recordsDir, stage, draftFile) {
-  const dir = join(recordsDir, stage);
-  const entry = lstatSync(dir, { throwIfNoEntry: false });
-  if (!entry) return [];
-  if (!entry.isDirectory()) throw new Error(`${dir}: expected a lifecycle directory`);
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    if (!/\.(md|ya?ml)$/i.test(entry.name)) return [];
-    const source = join(dir, entry.name);
-    // A focused review only needs the IDs of other unimplemented records.
-    if (draftFile && stage !== "implemented" && source !== draftFile) {
-      return entry.isFile() && /^ADR-\d{3,}-.+\.yaml$/.test(entry.name) ? [source] : [];
-    }
-    if (/\.md$/i.test(entry.name)) throw new Error(`${source}: migrate Markdown ADRs with node scripts/migrate-adrs.mjs`);
-    if (!entry.isFile() || !entry.name.endsWith(".yaml")) throw new Error(`${source}: expected a standalone .yaml decision file`);
-    return [source];
-  });
-}
-
-function readRecords(recordsDir, draftFile) {
-  const files = stages.flatMap((stage) => decisionFiles(recordsDir, stage, draftFile));
-  const inScope = (path) => !draftFile || dirname(path) === join(recordsDir, "implemented") || path === draftFile;
-  const ids = new Map();
-  for (const source of files) {
-    const id = /^(ADR-\d{3,})-/.exec(basename(source))?.[1];
-    if (!id) throw new Error(`${source}: expected ADR-<number>-<name>.yaml`);
-    if (ids.has(id) && (inScope(source) || inScope(ids.get(id))))
-      throw new Error(`${source}: duplicate ${id}, already present in ${ids.get(id)}`);
-    ids.set(id, source);
-  }
-  return files.filter(inScope).map((source) => readDecision(source, ids));
 }
 
 function validateCurrentRevision(revision, vocabulary) {
@@ -180,14 +138,14 @@ function validateCurrentRevision(revision, vocabulary) {
   }
 }
 
-function implementedHistories(records, definitions) {
+function implementedHistories(records, definitions, inspectEvidenceFiles) {
   const revisions = [];
   const superseded = new Set();
   for (const decision of records) {
     if (!["implemented", "superseded"].includes(decision.status)) continue;
-    if (decision.status === "superseded") superseded.add(decision.adr);
+    if (decision.status === "superseded") superseded.add(decision.id);
     for (const rule of decision.revisions) {
-      validateRevision(rule, definitions[rule.id]);
+      validateRevision(rule, definitions[rule.id], inspectEvidenceFiles);
       revisions.push(rule);
     }
   }
@@ -215,7 +173,7 @@ function replaceGateTerms(vocabulary, replacements, source) {
 
 function checkDraft(draft, histories, definitions) {
   const { source } = draft;
-  if (!draft.revisions.length) return `${draft.adr} is a valid proposal with no rule revisions.`;
+  if (!draft.revisions.length) return `${draft.id} is a valid proposal with no rule revisions.`;
   const seen = new Set();
   return draft.revisions
     .map((revision) => {
@@ -247,33 +205,26 @@ function writeIndex(indexPath, text) {
   }
 }
 
-function selectRecordsDir(args) {
-  if (args[0] !== "--records") return "docs/adrs";
-  const [, path] = args.splice(0, 2);
-  if (!path || !statSync(path, { throwIfNoEntry: false })?.isDirectory())
-    throw new Error("--records requires an existing decision directory");
-  const directory = relative(realpathSync("."), realpathSync(path));
-  if (!directory || directory.split("/")[0] === "..") throw new Error("--records must select a directory inside the repository");
-  if (!stages.some((stage) => lstatSync(join(directory, stage), { throwIfNoEntry: false })?.isDirectory()))
-    throw new Error(`${directory}: --records must contain a proposed, accepted, or implemented directory`);
-  return directory;
+function validQuery([option, ...values]) {
+  if (option === "--evidence") return values.length > 0;
+  if (["--check-draft", "--history", "--related", "--term"].includes(option)) return values.length === 1;
+  return values.length === 0 && (!option?.startsWith("-") || ["--json", "--check", "--write-index"].includes(option));
 }
 
 function main(args) {
   const recordsDir = selectRecordsDir(args);
   const indexPath = join(recordsDir, "README.md");
   const draftsDir = join(recordsDir, "proposed");
-  const [option] = args;
+  const [option, value] = args;
   const checkingDraft = option === "--check-draft";
-  const knownOption = !option?.startsWith("-") || ["--json", "--check", "--write-index", "--check-draft"].includes(option);
-  const validArity = checkingDraft ? args.length === 2 : args.length <= 1;
-  if (!knownOption || !validArity) {
+  const evidenceLookup = option === "--evidence";
+  if (!validQuery(args)) {
     throw new Error(
-      "Usage: node scripts/adr-rules.mjs [--records <directory>] [rule-id | --json | --check | --write-index | --check-draft <file>]",
+      "Usage: node scripts/adr-rules.mjs [--records <directory>] [rule-id | --history <rule-id> | --related <adr-id> | --term <name> | --evidence <file> [file ...] | --json | --check | --write-index | --check-draft <file>]",
     );
   }
-  const draftFile = checkingDraft ? relative(realpathSync("."), realpathSync(args[1])) : undefined;
-  if (checkingDraft && dirname(draftFile) !== draftsDir) throw new Error(`Expected a proposal in ${draftsDir}: ${args[1]}`);
+  const draftFile = checkingDraft ? relative(realpathSync("."), realpathSync(value)) : undefined;
+  if (checkingDraft && dirname(draftFile) !== draftsDir) throw new Error(`Expected a proposal in ${draftsDir}: ${value}`);
   const records = readRecords(recordsDir, draftFile);
   const draft = checkingDraft && records.find(({ source }) => source === draftFile);
   if (checkingDraft && !draft) throw new Error(`${draftFile}: expected a standalone .yaml decision file`);
@@ -281,13 +232,21 @@ function main(args) {
     ({ revisions, status, source }) =>
       revisions.some((rule) => !rule.answers) && (status === "implemented" || status === "superseded" || source === draftFile),
   );
-  const { gateTerms: terms, localCi } = needsGlossary ? readGlossary() : { gateTerms: {} };
+  const { gateTerms: terms = {}, localCi } = readGlossary({ required: needsGlossary, includeUnusedTerms: option === "--term" });
   const projectRules = readProjectRules(recordsDir);
   const definitions = ruleDefinitions({ gateTerms: terms, localCi }, projectRules);
-  const rules = implementedHistories(records, definitions);
+  const rules = implementedHistories(records, definitions, !evidenceLookup);
+  if (evidenceLookup) return console.log(describeEvidenceImpact(args.slice(1), rules, definitions));
   if (checkingDraft) return console.log(checkDraft(draft, rules, definitions));
+  if (option === "--related") return console.log(describeRelatedDecision(records, value));
+  const resolveSource = recordsDir === "docs/adrs" ? (id) => records.find((record) => record.id === id) : findPrimaryDecision;
+  if (option === "--term") {
+    const policyTerms = findPolicyTerms(value, definitions, rules, recordsDir, glossaryPath);
+    return console.log(describeTerm(value, readFeatureConcepts(resolveSource), records, policyTerms));
+  }
   if (option === "--json") return console.log(JSON.stringify({ terms, localCi, projectRules, rules }, null, 2));
   if (option === "--check" || option === "--write-index") {
+    readFeatureConcepts(resolveSource);
     const before = existsSync(indexPath) ? readFileSync(indexPath, "utf8") : "";
     if (!rules.length && !before.includes("<!-- adr-rules")) return console.log("ADR records are valid.");
     const after = updateRuleIndex(before, renderRuleIndex(rules, definitions, recordsDir));
@@ -297,10 +256,11 @@ function main(args) {
     writeIndex(indexPath, after);
     return console.log("Updated the current typed rules in " + indexPath);
   }
-  if (!option && !rules.length) return console.log("No implemented rule revisions.");
-  const matches = option ? rules.filter((rule) => rule.id === option) : rules;
-  if (!matches.length) throw new Error(`Unknown rule: ${option}`);
-  console.log(matches.map((rule) => describeRule(rule, definitions)).join("\n\n"));
+  if (!option) return console.log(rules.map((rule) => describeRule(rule, definitions)).join("\n\n") || "No implemented rule revisions.");
+  const ruleId = option === "--history" ? value : option;
+  const rule = rules.find(({ id }) => id === ruleId);
+  if (!rule) throw new Error(`Unknown rule: ${ruleId}`);
+  console.log(option === "--history" ? renderPolicyHistory(rule, definitions[ruleId]) : describeRule(rule, definitions));
 }
 
 try {

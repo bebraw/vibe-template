@@ -22,6 +22,7 @@ copying unrelated starter structure.
 - **Guide role:** manual fallback for diverged target projects
 - **Applied update record:** target project docs or package metadata containing the template source, baseline Git revision, and applied update IDs when local pack history is pruned
 - **Current backfilled updates:**
+  - `2026-12-03-adr-views`
   - `2026-11-30-verify-skill-distribution`
   - `2026-11-30-faster-quality-tools`
   - `2026-11-30-quality-tooling-cleanup`
