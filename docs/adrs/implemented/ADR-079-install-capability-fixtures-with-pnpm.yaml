@@ -6,7 +6,7 @@ date: 2026-11-30
 amends:
   - ADR-056
 context: |-
-  The verifier installs four independent Workers, then installs the standard adopter again for browser tests. A warm-store install of the Workers AI fixture took 0.23–0.36 seconds with pnpm 12.25.0 and 3.17–4.04 seconds with npm 11.19.1 on the supported macOS host.
+  The verifier installs four independent Workers, then installs the standard adopter again for browser tests. On the supported macOS host, we timed warm-store installs of the Workers AI fixture. pnpm 12.25.0 took 0.23–0.36 seconds. npm 11.19.1 took 3.17–4.04 seconds.
 decision: |-
   Pin pnpm in the root development toolchain and use it to install each disposable fixture from its composed manifest. Keep the fixture dependency trees private. Use npm and the committed npm lockfile for the template, GitHub jobs and Local CI's prewarmed root install.
 trigger: The capability installation trials identified repeated installation as a substantial part of verification time.

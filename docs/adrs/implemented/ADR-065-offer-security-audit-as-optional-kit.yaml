@@ -4,7 +4,7 @@ title: Offer Security Audit As An Optional Kit
 status: implemented
 date: 2026-09-25
 context: |-
-  The template's compact `security` skill handles proportional reviews during normal implementation. Cloudflare's `security-audit-skill` provides a much larger six-phase codebase-audit workflow with coverage tracking, independent candidate and record verification, machine-readable findings, and report artifacts. That workflow needs delegated agents, a separate output location, and strict execution isolation when running target-controlled code. Putting it in the baseline would add substantial context and an audit trigger to every small project.
+  The template's compact `security` skill handles proportional reviews during normal implementation. Cloudflare's larger `security-audit-skill` defines six phases for a codebase audit. It tracks coverage, verifies candidates and records independently, and produces machine-readable findings and reports. That workflow needs delegated agents, a separate output location, and strict execution isolation when running target-controlled code. Putting it in the baseline would add substantial context and an audit trigger to every small project.
 
   Capability kits already provide an opt-in route for transferring agent workflows to downstream repositories. The upstream skill includes companion guides, a schema, and validators that must travel together to keep full audit mode functional.
 decision: |-
@@ -20,7 +20,7 @@ consequences: |-
   **Negative:**
 
   - The kit carries a large vendored instruction and validator tree that requires deliberate upstream review to refresh.
-  - Some environments cannot satisfy the execution sandbox or independent-agent requirements; their full audits will have limited validation.
+  - Some environments cannot satisfy the execution sandbox or independent-agent requirements. Their full audits will have limited validation.
 
   **Neutral:**
 

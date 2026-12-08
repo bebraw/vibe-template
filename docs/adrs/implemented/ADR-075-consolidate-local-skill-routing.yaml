@@ -6,7 +6,7 @@ date: 2026-11-25
 context: |-
   The move to GPT-6.2 prompted a review of two kinds of duplication. The `simplify` skill described routine edits such as deriving duplicate state and preserving public behavior. Its checks already applied through the repository's verification policy. The `frontend-design` skill sent agents to a second skill for the starter's visual conventions, even though both tasks use the same stylesheet and Worker view.
 
-  In a small GPT-6.2 Astra comparison with and without the respective skill text, both simplifications passed the same 24 cases, while the guided brainstorming response also considered maintenance and reversibility. Each pair covered one synthetic task.
+  A small GPT-6.2 Astra trial compared results with and without each skill's text. Both simplifications passed the same 24 cases. With the brainstorming skill, the response also considered maintenance and reversibility. Each pair covered one synthetic task.
 decision: |-
   Retire `simplify` as a named skill. Users can request behavior-preserving simplification directly. Keep `brainstorming` as the entrypoint for comparing options before implementation.
 

@@ -10,9 +10,7 @@ context: |-
   while a project remains very close to the starter.
 
   Capability kits already cover first-time adoption of larger reusable practices.
-  They do not solve the smaller recurring problem of syncing later template
-  maintenance changes, such as a CI workflow simplification or quality-gate
-  policy update, into projects that already adopted the relevant capability.
+  Projects that already use a capability still need later maintenance changes, such as a simpler CI workflow or a revised quality-gate policy. The kits do not cover those updates.
 decision: |-
   The template will keep reviewable update packs under `.template/updates/`.
 
@@ -29,9 +27,7 @@ decision: |-
   Capability kits remain the path for adopting a capability for the first time.
   Update packs are the path for syncing later maintenance changes.
 trigger: |-
-  The user asked for a simple way to sync template changes to projects that use
-  `vibe-template`, then asked to implement the approach and backfill patches for
-  past changes.
+  The user wanted a simple way to sync changes to projects that use `vibe-template`. They asked us to implement it and supply patches for past changes.
 consequences: |-
   **Positive:**
 
@@ -57,15 +53,15 @@ consequences: |-
 alternatives: |-
   ### Use Git upstream merges
 
-  This was rejected because downstream projects are expected to diverge from the
+  Downstream projects are expected to diverge from the
   starter, and merges would frequently include unrelated template files.
 
   ### Build a sync CLI first
 
-  This was rejected because a CLI would add maintenance surface before the update
+  A CLI would add maintenance surface before the update
   format has proven useful. Plain files are enough for agents and contributors.
 
   ### Use capability kits for every update
 
-  This was rejected because kits describe capability adoption. Later maintenance
+  Kits describe capability adoption. Later maintenance
   sync needs smaller migration records that can supersede or amend earlier kits.

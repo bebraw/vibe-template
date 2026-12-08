@@ -9,7 +9,7 @@ amends:
   - ADR-058
   - ADR-059
 context: |-
-  The starter Worker still used compatibility date `2026-03-28`. Cloudflare now enables its Node.js compatibility modes by default for dates on or after `2026-08-04`, so updating the date without flags would silently broaden the deployed runtime contract. The project intends a Web-standards-only starter even though its local tooling runs on Node.
+  The starter Worker still used compatibility date `2026-03-28`. Cloudflare enables Node.js compatibility modes by default for dates on or after `2026-08-04`. Without explicit flags, the new date would also change the deployed runtime contract. The project intends a Web-standards-only starter even though its local tooling runs on Node.
 
   The package also lacked an explicit module type, causing Vite to warn while loading ESM syntax from `vitest.config.ts`. Capability kits exposed a generated-binding check but did not make its presence in an adopter's normal gate executable. Deployment tooling emitted redacted lifecycle logs, while AI calls and room resets did not provide equivalent minimal events.
 
@@ -31,7 +31,7 @@ decision: |-
 
   These events must not contain prompts, schemas, model output, fallback values, exception text, room or voter identifiers, credentials, or environment contents. An injected AI logger cannot change inference behavior if it throws.
 
-  Document one pre-session warm-up sequence that installs npm dependencies and the pinned browser, verifies disposable capability adopters, pulls the Local CI runner image, and completes Local CI. Keep this as reusable development guidance rather than a lecture-specific script or application feature.
+  Document one pre-session warm-up sequence. Install npm dependencies and the pinned browser. Verify disposable capability adopters, pull the Local CI runner image, and complete Local CI. Keep this as reusable development guidance rather than a lecture-specific script or application feature.
 consequences: |-
   **Positive:**
 

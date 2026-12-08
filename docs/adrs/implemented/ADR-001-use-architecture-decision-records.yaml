@@ -7,11 +7,11 @@ amendedBy:
   - ADR-021
 date: 2026-03-28
 context: |-
-  `vibe-template` is meant to be cloned and adapted for many small projects. That makes architectural choices easy to lose: one project may add a deployment model, persistence layer, auth system, or testing strategy that later contributors need to understand.
+  `vibe-template` is meant to be cloned and adapted for many small projects. A project may add a deployment model, persistence layer, auth system, or testing strategy. Later contributors need to understand those choices, but the rationale can get lost.
 
   The repo already vendors ASDLC guidance, including [ADR authoring](../../../.asdlc/practices/adr-authoring.md), but it did not yet provide a local place to record project-specific architectural decisions. Without a lightweight ADR baseline, important trade-offs would end up scattered across commits, pull requests, or ad hoc notes.
 decision: |-
-  We will keep Architecture Decision Records in `docs/adrs/` for significant architectural decisions in this repo and in projects cloned from it.
+  Keep Architecture Decision Records in `docs/adrs/` for significant architectural decisions in this repo and in projects cloned from it.
 
   The ADR baseline consists of:
 
@@ -39,8 +39,8 @@ consequences: |-
 alternatives: |-
   ### Keep decisions in README and development docs only
 
-  Rejected because those docs are better for current usage instructions than for preserving architectural trade-offs over time.
+  Those docs are better for current usage instructions than for preserving architectural trade-offs over time.
 
   ### Wait until the first large architectural change
 
-  Rejected because the template should provide the convention before projects need it. An empty convention is easier to follow when the first real decision appears.
+  The template should provide the convention before projects need it. An empty convention is easier to follow when the first real decision appears.

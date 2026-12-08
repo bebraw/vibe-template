@@ -7,11 +7,11 @@ date: 2026-03-28
 context: |-
   The template already pinned Wrangler, Playwright, Vitest, Lighthouse, and local CI, but it still had no runnable application surface. That meant the repo carried delivery tooling without a concrete app entry point for developers to start from.
 
-  Without a starter app surface, new projects have to build their first route, first test target, and first local runtime before they can benefit from the existing workflow. The result is avoidable friction and a gap between the repo's documented practices and what the clone can actually execute on day one.
+  Without a starter app, each project must create its first route, test target, and local runtime before it can use the existing workflow. The result is avoidable friction and a gap between the repo's documented practices and what the clone can actually execute on day one.
 
-  Because the template already carries Cloudflare-oriented tooling through Wrangler, a minimal Worker stub is the smallest cohesive baseline that turns those flows into real, testable behavior.
+  The template already includes Wrangler. A minimal Worker gives projects the smallest app they can run and test with those tools.
 decision: |-
-  We will ship a minimal Cloudflare Worker stub in the template.
+  Ship a minimal Cloudflare Worker stub in the template.
 
   The template will include:
 
@@ -40,8 +40,8 @@ consequences: |-
 alternatives: |-
   ### Keep the repo app-agnostic and leave the app surface empty
 
-  This was rejected because it leaves the testing and local runtime flows abstract instead of executable, which weakens the template's value as a practical starter.
+  It leaves the testing and local runtime flows abstract instead of executable, which weakens the template's value as a practical starter.
 
   ### Add a heavier full-stack starter instead of a stub
 
-  This was rejected because it would violate the template's lightweight goal and make pruning harder for small experiments.
+  It would violate the template's lightweight goal and make pruning harder for small experiments.

@@ -5,9 +5,9 @@ status: implemented
 date: 2026-09-08
 amends:
   - ADR-059
-context: Routine setup and retries currently reuse destructive seeding, which can erase an active room's votes or reopen a locked result. The generic kit needs a safe initialization operation while preserving deliberate reseeding.
+context: Routine setup and retries reuse destructive seeding. Either can erase votes in an active room or reopen a locked result. The generic kit needs a safe initialization operation while preserving deliberate reseeding.
 decision: |-
-  Add `initializeChoices(choices)` to the existing Room State RPC contract. Existing choices are the initialization marker; no separate flag or schema migration is needed. Validate and seed only when no choices exist. For an initialized room, return the current aggregate snapshot without validating unused choices or changing choices, votes, status, or revision.
+  Add `initializeChoices(choices)` to the existing Room State RPC contract. Existing choices are the initialization marker. No separate flag or schema migration is needed. Validate and seed only when no choices exist. For an initialized room, return the current aggregate snapshot without validating unused choices or changing choices, votes, status, or revision.
 
   Keep the snapshot check and call to synchronous seeding in one uninterrupted execution, without an intervening `await`. Seeding retains its synchronous SQLite transaction. This follows Cloudflare's [synchronous SQLite execution contract](https://developers.cloudflare.com/durable-objects/api/state/), which prevents other events from interleaving during these operations.
 
@@ -17,7 +17,7 @@ decision: |-
 consequences: |-
   - Retried and concurrent setup preserves active sessions and frozen revisions.
   - Adopters can add the operation without new dependencies, bindings, or migrations.
-  - Changing setup choices will no longer change an existing room; callers must deliberately reseed when desired.
+  - Changing setup choices will no longer change an existing room. Callers must deliberately reseed when desired.
   - Future changes must preserve the uninterrupted check-and-seed sequence and its concurrency tests.
 alternatives: |-
   ### Change Seed Semantics

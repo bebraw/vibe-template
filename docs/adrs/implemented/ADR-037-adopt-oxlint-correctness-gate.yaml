@@ -10,14 +10,10 @@ context: |-
   correctness-oriented source patterns, and the repository's JavaScript tooling
   files are outside the TypeScript project.
 
-  The template should add that signal without inheriting a broad style policy,
-  duplicating TypeScript checking, replacing the established formatter, or
-  making the lightweight starter dependent on an extensive plugin ecosystem.
+  The template should add that check without a broad style policy or a large plugin collection. It should keep the existing formatter and avoid duplicating TypeScript checks.
 decision: |-
   Pin Oxlint as a development dependency and expose it through `npm run lint`.
-  Use Oxlint's default correctness rules, set the warning budget to zero, and do
-  not enable type-aware linting or additional style, restriction, pedantic, or
-  framework presets in the initial baseline.
+  Use Oxlint's default correctness rules with a warning budget of zero. For the initial baseline, leave type-aware linting and style, restriction, pedantic, and framework presets off.
 
   Run the lint command in `npm run quality:gate:fast`. Run Oxlint only for
   affected JavaScript and TypeScript files in `npm run quality:affected` so local
@@ -54,23 +50,21 @@ consequences: |-
 alternatives: |-
   ### Keep the Existing Checks Without a Linter
 
-  This was rejected because TypeScript, formatting, and tests do not provide the
+  TypeScript, formatting, and tests do not provide the
   same general correctness analysis, particularly for JavaScript tooling files.
 
   ### Adopt Ultracite's Oxlint Preset
 
-  This was rejected because Ultracite delegates hundreds of style, restriction,
+  Ultracite delegates hundreds of style, restriction,
   pedantic, framework, and type-aware policy choices to an external preset. That
   is broader and more opinionated than the template needs.
 
   ### Replace Prettier With Oxfmt
 
-  This was rejected because formatter performance is not a bottleneck in this
+  Formatter performance is not a bottleneck in this
   small repository and Oxfmt is not a complete drop-in replacement for the
   existing whole-repository Prettier workflow.
 
   ### Enable Oxlint Type-Aware Rules
 
-  This was rejected for the initial adoption because it adds another dependency,
-  duplicates parts of the TypeScript gate, and relies on an evolving feature that
-  Oxlint excludes from its semantic-versioning guarantees.
+  We rejected this option for the initial adoption. It adds a dependency and duplicates parts of the TypeScript gate. Oxlint excludes the evolving feature from its semantic-versioning guarantees.

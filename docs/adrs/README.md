@@ -183,13 +183,14 @@ A dash marks a gate scope with no declaration in that revision.
 | [ADR-081](./implemented/ADR-081-offer-local-mutation-feedback.yaml)                      | Implemented | Offer fast local mutation feedback and keep Stryker as the CI authority.                          |
 | [ADR-082](./implemented/ADR-082-automate-skill-distribution-checks.yaml)                 | Implemented | Check skill mirrors and catalog links in the fast gate and centralize the web guidance command.   |
 | [ADR-083](./implemented/ADR-083-query-decision-history-and-terminology.yaml)             | Implemented | Derive decision views from the log and keep historical names in feature specs.                    |
+| [ADR-084](./implemented/ADR-084-use-ste-for-adr-prose.yaml)                              | Implemented | Use Simplified Technical English style for ADR prose.                                             |
 
 ## Creating A New ADR
 
 1. Read the ASDLC guidance in [`.asdlc/practices/adr-authoring.md`](../../.asdlc/practices/adr-authoring.md).
 2. Copy [`ADR-000-template.yaml`](./proposed/ADR-000-template.yaml).
 3. Set the next sequential ID in the record and its filename, such as `proposed/ADR-NNN-short-title.yaml`.
-4. Fill in the context and decision. Record the trade-offs and alternatives where they help explain the choice.
+4. Explain the problem, choice, and reason in [Simplified Technical English style](../../specs/adr-rules/spec.md#record-format). Include trade-offs and alternatives when they help explain the choice.
 5. When the ADR is accepted but implementation is still pending, set `status: accepted`, add the date, and move it to `accepted/`.
 6. Once implemented, set `status: implemented` and move the record to `implemented/`.
 7. For a full replacement, mark the previous record `superseded` and identify its successor in `supersededBy`. For a partial replacement, keep the applicable lifecycle status, record `partiallySupersededBy`, and identify the affected clauses in the decision.

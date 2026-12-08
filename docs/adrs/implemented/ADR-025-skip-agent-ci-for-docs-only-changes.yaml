@@ -16,7 +16,7 @@ supersededBy:
   - ADR-046
 date: 2026-05-25
 context: |-
-  The repo treats local Agent CI as the default readiness check before proposing or landing work. That is appropriate for code, tooling, workflow, package, and test changes because local Agent CI validates the same split workflow shape used remotely.
+  The repo treats local Agent CI as the default readiness check before proposing or landing work. Local Agent CI validates the same split workflow that runs remotely. That makes it useful for code, tooling, workflow, package, and test changes.
 
   For documentation-only changes, Agent CI is often disproportionate. It spends time rebuilding and retesting executable paths that the change cannot affect, which slows small documentation edits without improving confidence.
 decision: |-
@@ -43,8 +43,8 @@ consequences: |-
 alternatives: |-
   ### Keep Agent CI mandatory for every change
 
-  This was rejected because it wastes local CI time on edits that cannot affect executable behavior.
+  It wastes local CI time on edits that cannot affect executable behavior.
 
   ### Skip all checks for documentation-only changes
 
-  This was rejected because formatting and link-adjacent documentation issues are still worth catching with lightweight targeted checks.
+  Formatting and link-adjacent documentation issues are still worth catching with lightweight targeted checks.

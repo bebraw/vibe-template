@@ -8,9 +8,9 @@ date: 2026-03-28
 context: |-
   ADR-007 removed screenshot tooling and screenshot automation from the template because the workflow cost was not worth carrying in the baseline. That decision removed too much for the current repo goal: the user still wants the README to show the application visually.
 
-  The repo now has a concrete starter UI that benefits from a single committed screenshot in the README, but that does not require restoring automation, npm scripts, or CI work.
+  A single committed README screenshot now helps readers see the starter UI. It needs no automation, npm scripts, or CI work.
 decision: |-
-  We will allow committed static application screenshots in the README while still keeping screenshot tooling and screenshot automation out of the template baseline.
+  Allow committed static application screenshots in the README while still keeping screenshot tooling and screenshot automation out of the template baseline.
 
   The repo now uses:
 
@@ -38,8 +38,8 @@ consequences: |-
 alternatives: |-
   ### Keep the README text-only
 
-  This was rejected because the user explicitly wants the README to include an application screenshot.
+  The user explicitly wants the README to include an application screenshot.
 
   ### Restore screenshot tooling or push-based screenshot automation
 
-  This was rejected because it would reintroduce the exact maintenance and runtime cost that ADR-007 removed.
+  It would reintroduce the exact maintenance and runtime cost that ADR-007 removed.

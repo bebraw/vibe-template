@@ -12,7 +12,7 @@ context: |-
 decision: |-
   Enable Workers observability explicitly in the base `wrangler.jsonc`. Persist all logs and invocation logs, and sample one percent of traces. Keep those sampling rates in committed configuration rather than relying on dashboard defaults.
 
-  Downstream projects may change either sampling rate to match traffic, cost, privacy, and diagnostic needs. Such changes remain deliberate application configuration; disabling collection silently is not the template default.
+  Downstream projects may change either sampling rate to match traffic, cost, privacy, and diagnostic needs. Such changes remain deliberate application configuration. Disabling collection silently is not the template default.
 trigger: Downstream review found that the structured lifecycle events introduced by ADR-060 had no corresponding collection configuration in the starter.
 consequences: |-
   **Positive:**
@@ -39,4 +39,4 @@ alternatives: |-
 
   ### Ship An Optional Observability Capability
 
-  That would keep the base configuration smaller, but it would make basic production diagnosis opt-in even though the starter already establishes an operational logging contract.
+  That option would keep the base configuration smaller. It would also require projects to opt into basic production diagnosis despite the starter's existing logging contract.

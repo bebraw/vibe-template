@@ -9,7 +9,7 @@ context: |-
 
   The repo was still pinned to Node 22 even though the current active LTS line is Node 24. Keeping the older LTS line longer than necessary would leave new template clones on an older runtime baseline without a clear repo-level reason.
 decision: |-
-  We will move the repo runtime baseline from Node 22 to Node 24 LTS.
+  Move the repo runtime baseline from Node 22 to Node 24 LTS.
 
   The template now uses:
 
@@ -34,12 +34,12 @@ consequences: |-
   **Neutral:**
 
   - npm remains the package manager contract.
-  - CI still reads the runtime version from `package.json`; only the pinned value changes.
+  - CI still reads the runtime version from `package.json`. Only the pinned value changes.
 alternatives: |-
   ### Stay on Node 22
 
-  This was rejected because the repo no longer had a compelling template-level reason to stay on the older LTS line once Node 24 was the current active LTS.
+  Once Node 24 became the active LTS release, the template had no compelling reason to keep the older LTS release.
 
   ### Track Node Current Instead of LTS
 
-  This was rejected because the template aims for a stable default baseline. The LTS line is a better fit than the more frequently changing Current release for a reusable starter.
+  The template aims for a stable default baseline. The LTS line is a better fit than the more frequently changing Current release for a reusable starter.

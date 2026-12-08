@@ -5,11 +5,11 @@ status: implemented
 recordedStatus: accepted
 date: 2026-04-24
 context: |-
-  `vibe-template` is useful as a starter repo, but some projects only need one practice from it. Agent CI setup is a good example: it has dependency, script, local env, skill, and documentation pieces that are easy to miss when copied by prompt alone.
+  `vibe-template` is useful as a starter repo, but some projects only need one practice from it. Agent CI setup includes a dependency, scripts, local environment settings, a skill, and documentation. A prompt alone can miss one of these pieces.
 
-  The repo needs a way to make those partial upgrades repeatable without turning the template into a heavy generator or assuming every target project shares this repo's structure.
+  Projects need to repeat these partial upgrades. They should not need a heavy generator or the same directory structure as this repo.
 decision: |-
-  We will store reusable partial-upgrade instructions as capability kits under `.capabilities/{capability-name}/`.
+  Store reusable partial-upgrade instructions as capability kits under `.capabilities/{capability-name}/`.
 
   Each kit will include:
 
@@ -21,7 +21,7 @@ decision: |-
 
   The initial kits cover Agent CI, the quality gate, pre-push quality hooks, local README screenshots, and local Lighthouse performance checks.
 
-  Capability kits are instructional by default. Agents should merge them into target-project conventions rather than apply them as blind scaffolding. If a kit can add an adjacent capability, such as creating a GitHub Actions workflow while installing Agent CI, it must prompt the user before doing so.
+  Capability kits are instructional by default. Agents should merge them into target-project conventions rather than apply them as blind scaffolding. A kit must ask before it adds an adjacent capability. For example, an Agent CI installation must ask before creating a GitHub Actions workflow.
 trigger: The template is increasingly used as a source for individual capabilities, not only as a whole-project bootstrap. Prompt-only transfer works, but it leaves too much implicit context for agents to reconstruct each time.
 consequences: |-
   **Positive:**
@@ -43,8 +43,8 @@ consequences: |-
 alternatives: |-
   ### Build an automated upgrader
 
-  This was rejected for now because target repos differ in package manager, docs structure, workflow names, and existing conventions. A reviewable kit is safer than a script that rewrites unknown repos.
+  We rejected this option for now because target repos differ in package manager, docs structure, workflow names, and existing conventions. A reviewable kit is safer than a script that rewrites unknown repos.
 
   ### Keep relying on prompt memory
 
-  This was rejected because the repeated Agent CI setup has enough moving parts that omissions are likely.
+  The repeated Agent CI setup has enough moving parts that omissions are likely.

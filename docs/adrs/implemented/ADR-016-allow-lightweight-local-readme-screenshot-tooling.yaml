@@ -6,11 +6,11 @@ supersededBy:
   - ADR-020
 date: 2026-04-19
 context: |-
-  ADR-008 allowed a committed README screenshot while explicitly keeping screenshot tooling out of the template baseline. That kept the repo light, but it also left screenshot refresh as an undocumented manual capture step that was harder to repeat consistently after UI changes.
+  ADR-008 allowed a committed README screenshot while explicitly keeping screenshot tooling out of the template baseline. That kept the repo light. Without documented capture steps, the screenshot was harder to reproduce after UI changes.
 
   The repo already carries Playwright for browser verification, so a small local screenshot command can reuse pinned tooling without adding dependencies or CI work.
 decision: |-
-  We will allow a lightweight local screenshot script for the committed README image.
+  Allow a lightweight local screenshot script for the committed README image.
 
   The repo now uses:
 
@@ -39,8 +39,8 @@ consequences: |-
 alternatives: |-
   ### Keep screenshot refresh fully manual
 
-  This was rejected because the repo already had the browser tooling needed for a repeatable local command, and the user explicitly asked for that command.
+  The repo already had the browser tooling needed for a repeatable local command, and the user explicitly asked for that command.
 
   ### Add screenshot automation to CI or remote workflows
 
-  This was rejected because it would add recurring workflow cost and screenshot churn to the template baseline.
+  It would add recurring workflow cost and screenshot churn to the template baseline.

@@ -4,7 +4,7 @@ title: Use Cloudflare MCP As The Platform Knowledge Layer
 status: implemented
 date: 2026-07-31
 context: |-
-  The template vendors broad and product-specific Cloudflare skills in both `.codex/skills/` and `.github/skills/`. Much of that material duplicates current documentation and API knowledge now available through the connected Cloudflare MCP, while increasing repository size and maintenance work.
+  The template vendors broad and product-specific Cloudflare skills in both `.codex/skills/` and `.github/skills/`. The connected Cloudflare MCP already provides much of the same documentation and API information. Keeping local copies increases repository size and maintenance work.
 
   The Worker starter still benefits from focused implementation guardrails and Wrangler workflow guidance that apply directly to its source, tests, and local development setup.
 decision: |-

@@ -49,15 +49,13 @@ consequences: |-
 alternatives: |-
   ### Replace Prettier With Oxfmt
 
-  This was rejected because Markdown dominates the repository and Oxfmt still
+  Markdown dominates the repository and Oxfmt still
   delegates Markdown formatting to bundled Prettier. Its native JavaScript and
   TypeScript performance would not target the measured bottleneck.
 
   ### Replace Prettier With dprint
 
-  This was rejected because native Markdown formatting would introduce a new
-  formatting contract, plugin configuration, and potentially broad documentation
-  churn for a problem that two ignore patterns solve.
+  Two ignore patterns solve the problem. Native Markdown formatting would add a formatting contract and plugin configuration and could require changes across the documentation.
 
   ### Enable Prettier Caching
 
@@ -67,5 +65,5 @@ alternatives: |-
 
   ### Continue Formatting Every Tracked File
 
-  This was rejected because the measured cost comes primarily from duplicated or
+  The measured cost comes primarily from duplicated or
   vendored material rather than files maintained by this project.

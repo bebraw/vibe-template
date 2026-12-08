@@ -11,11 +11,11 @@ date: 2026-03-28
 context: |-
   The template already enforces a full quality gate, but the verification path was still serialized. Formatting, type checking, dependency audit, unit coverage, and browser tests all ran as one chain, and the GitHub Actions workflow ran them in one job.
 
-  That structure kept the baseline simple, but it slowed feedback for common failures. A formatting or type error still waited behind the same overall job shape as the Playwright browser path, and superseded CI runs on the same branch continued to consume time even after a newer push existed.
+  That structure kept the baseline simple, but it slowed feedback for common failures. Formatting and type errors still took the same CI job path as Playwright browser checks. A newer push did not stop older runs on the same branch.
 
   The repo now has enough stable tooling to separate fast checks from browser checks without adding heavyweight infrastructure.
 decision: |-
-  We will split verification into:
+  Split verification into:
 
   - a fast gate for formatting, type checking, runtime dependency audit, and unit coverage
   - a browser gate for root Playwright end-to-end checks plus the synthetic standard-adopter Playwright flow
@@ -51,8 +51,8 @@ consequences: |-
 alternatives: |-
   ### Keep one serialized job and rely only on caching
 
-  This was rejected because caching helps repeated browser downloads, but it does not change the fact that quick failures still wait behind a larger serialized verification path.
+  Caching helps repeated browser downloads, but it does not change the fact that quick failures still wait behind a larger serialized verification path.
 
   ### Remove browser tests from the baseline gate
 
-  This was rejected because it would trade speed for weaker verification instead of restructuring the workflow to keep both speed and coverage.
+  It would trade speed for weaker verification instead of restructuring the workflow to keep both speed and coverage.

@@ -7,7 +7,7 @@ amends:
   - ADR-029
   - ADR-030
 context: |-
-  ADR-029 set Stryker concurrency to `50%` so local mutation testing scales with the host without monopolizing a developer machine. GitHub Actions inherited that same responsiveness trade-off even though its mutation job is isolated, has no interactive workload to preserve, and was the measured workflow critical path. A recent run spent 73 seconds in the mutation step alone.
+  ADR-029 set Stryker concurrency to `50%` so local mutation testing scales with the host without monopolizing a developer machine. GitHub Actions inherited the local responsiveness trade-off. Its isolated mutation job has no interactive workload. Measurements showed that this job determined the workflow duration. A recent run spent 73 seconds in the mutation step alone.
 
   A local benchmark of the full mutation suite improved from 14.46 seconds at the configured concurrency to 13.02 seconds at `100%`. Runner topology and contention differ from the development machine, so the remote improvement must be observed rather than assumed to scale linearly.
 decision: |-

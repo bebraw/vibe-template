@@ -11,15 +11,15 @@ date: 2026-04-24
 context: |-
   The template should stay easy to clone and easy to prune. Its `package.json` had grown several convenience aliases that pointed at the same underlying workflows, which made the command list longer than the project needs.
 
-  The baseline still needs named entry points for common checks and for commands that hide repo-specific details, but aliases that only vary verbosity or restate another script make the workflow harder to scan.
+  Keep named entry points for common checks and commands that hide repo-specific details. Aliases that only change verbosity or repeat another script make the workflow harder to scan.
 decision: |-
-  We will keep one package script per normal workflow:
+  Keep one package script per normal workflow:
 
   - `npm run ci:local` is the canonical local Agent CI workflow and uses Agent CI's default local parallelism. ADR-034 later adds structured progress events while retaining quiet rendering.
   - `npm run quality:gate` runs the fast gate and browser tests.
   - `npm run e2e` is the browser-test command used by the full gate and CI.
 
-  We will remove redundant aliases:
+  Remove redundant aliases:
 
   - `ci:local:quiet`
   - `ci:local:all`
@@ -47,8 +47,8 @@ consequences: |-
 alternatives: |-
   ### Keep every convenience alias
 
-  This was rejected because the aliases made the template feel heavier without adding a distinct workflow.
+  The aliases made the template feel heavier without adding a distinct workflow.
 
   ### Remove more low-level scripts
 
-  This was rejected because scripts such as `typecheck`, `security:audit`, and `test:coverage` are useful standalone debugging entry points and hide repo-specific flags or custom gate logic.
+  Scripts such as `typecheck`, `security:audit`, and `test:coverage` are useful standalone debugging entry points and hide repo-specific flags or custom gate logic.

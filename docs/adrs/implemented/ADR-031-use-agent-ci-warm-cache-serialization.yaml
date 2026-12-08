@@ -10,9 +10,7 @@ amendedBy:
   - ADR-036
   - ADR-053
 context: |-
-  ADR-027 added `scripts/ci-install-dependencies.sh` after local Agent CI jobs
-  could run in parallel but still raced when multiple `npm ci` steps wrote to the
-  same mounted warm `node_modules` cache.
+  Local Agent CI jobs could run in parallel, but their `npm ci` steps raced when writing to the same warm `node_modules` mount. ADR-027 added `scripts/ci-install-dependencies.sh` to address that race.
 
   The pinned Agent CI release now serializes the first cold warm-cache job wave
   internally and verifies the warm cache before jobs use it. That makes the
@@ -55,10 +53,10 @@ consequences: |-
 alternatives: |-
   ### Keep the repo-local install wrapper
 
-  This was rejected because the wrapper duplicated behavior now provided by Agent
+  The wrapper duplicated behavior now provided by Agent
   CI itself and kept an extra project-specific maintenance surface.
 
   ### Force one local Agent CI job
 
-  This was rejected because it gives up Agent CI's useful local parallelism even
+  It gives up Agent CI's useful local parallelism even
   though the install race is handled by the runner.

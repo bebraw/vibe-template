@@ -9,11 +9,11 @@ context: |-
 
   That decision also pinned npm to one exact patch release in `package.json`, local development guidance, and CI setup.
 
-  That level of strictness is higher than the repo needs and can create avoidable friction on platforms such as Cloudflare, where builds may run with a different npm 11 patch release than the one used during local development.
+  The repo does not need an exact patch match. For example, a Cloudflare build may use a different npm 11 patch release from a developer's machine.
 
-  The template still needs one clear package-manager choice and a stable local CI story, but it does not need every environment to self-upgrade npm to the exact same patch version.
+  The template still needs one package manager and a stable local CI workflow. Environments do not need to upgrade themselves to the same npm patch.
 decision: |-
-  We will keep npm as the required package manager, but relax npm version enforcement from an exact patch pin to an npm 11 compatibility constraint.
+  Keep npm as the required package manager, but relax npm version enforcement from an exact patch pin to an npm 11 compatibility constraint.
 
   The template now uses:
 
@@ -42,8 +42,8 @@ consequences: |-
 alternatives: |-
   ### Keep the exact npm patch pin
 
-  This was rejected because the extra strictness does not buy enough reliability to justify the platform friction, especially for Cloudflare-hosted builds.
+  The extra strictness does not buy enough reliability to justify the platform friction, especially for Cloudflare-hosted builds.
 
   ### Remove npm guidance entirely and trust whatever npm ships with each environment
 
-  This was rejected because the template still benefits from declaring npm as the expected package manager and from keeping environments inside one compatible major.
+  The template still benefits from declaring npm as the expected package manager and from keeping environments inside one compatible major.

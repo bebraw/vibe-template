@@ -13,13 +13,13 @@ amendedBy:
 context: |-
   `vibe-template` is meant to be cloned and adapted by agents across many small projects. The existing rules already require ADRs, specs, strict TypeScript, high coverage, and local Agent CI, but some operational expectations were still implicit.
 
-  In particular, new tools can quietly introduce generated outputs, local state, caches, archives, or other write targets. Agents can also treat a targeted command as enough validation after a narrow change unless the readiness path is restated near the workflow guidance.
+  In particular, new tools can quietly introduce generated outputs, local state, caches, archives, or other write targets. Without readiness guidance beside the workflow, an agent may run one targeted check and mistake it for complete validation.
 decision: |-
-  We will make three workflow guardrails explicit:
+  Make three workflow guardrails explicit:
 
   - TypeScript boundary rules should prefer explicit domain types at module, API, fixture, and workflow boundaries.
-  - Type errors should be resolved with local guards, narrower interfaces, or small helper types instead of broad casts or suppression comments.
-  - New workflow write targets must be documented in the same change that introduces them.
+  - Contributors should resolve type errors with local guards, narrower interfaces, or small helper types. They should avoid broad casts and suppression comments.
+  - Contributors must document new workflow write targets in the change that introduces them.
 
   Targeted checks remain encouraged for iteration, but `npm run quality:gate` and `npm run ci:local` remain the readiness baseline before proposing or landing changes.
 trigger: The `slideotter` repository now carries stricter agent rules around TypeScript boundaries, workflow validation, and explicit generated-output handling. Those rules are useful for this template when generalized away from slide-specific rendering work.
@@ -41,8 +41,8 @@ consequences: |-
 alternatives: |-
   ### Import the stricter source rules wholesale
 
-  This was rejected because many of the source rules are specific to presentation slides, rendered PDFs, deck baselines, and browser studio workflows. Those do not belong in a lightweight starter template.
+  Many of the source rules are specific to presentation slides, rendered PDFs, deck baselines, and browser studio workflows. Those do not belong in a lightweight starter template.
 
   ### Keep the existing guidance unchanged
 
-  This was rejected because the write-target and targeted-validation expectations are useful outside the source project and reduce avoidable drift in cloned projects.
+  The write-target and targeted-validation expectations are useful outside the source project and reduce avoidable drift in cloned projects.

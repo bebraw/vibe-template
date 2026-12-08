@@ -3,9 +3,9 @@ id: ADR-054
 title: Target A Compact Agent Skill Baseline
 status: implemented
 date: 2026-08-31
-preamble: The named-model assumption is superseded by [ADR-066](./ADR-066-scope-agent-guidance-to-the-task.yaml); the compact skill and removal decisions remain active.
+preamble: The named-model assumption is superseded by [ADR-066](./ADR-066-scope-agent-guidance-to-the-task.yaml). The compact skill and removal decisions remain active.
 context: |-
-  The repository had 26 active local skill entrypoints containing 15,727 words, including 1,023 words of descriptions exposed during skill routing. Several skills repeated generic engineering advice already handled by capable agents, while Wrangler, Worker, Sandbox, and performance skills embedded version-sensitive command catalogs and tutorials despite the repository's retrieval-first architecture.
+  The repository had 26 active local skill entrypoints containing 15,727 words, including 1,023 words of descriptions exposed during skill routing. Several skills repeated engineering advice that capable agents already follow. The Wrangler, Worker, Sandbox, and performance skills also embedded version-sensitive commands and tutorials despite the repository's retrieval-first architecture.
 
   The installed Caveman suite added six overlapping routing entries and two names for the same file-compression implementation. Its broad automatic triggers could replace normal review, commit, or communication behavior when a user merely mentioned brevity or token efficiency. The local Sandbox SDK skill described a product the template does not use, contrary to the on-demand product-skill rule in `specs/agent-skills/spec.md`.
 
@@ -41,7 +41,7 @@ consequences: |-
   **Neutral:**
 
   - Worker runtime behavior, package dependencies, and quality-gate scope do not change.
-  - Focused skills remain independently invocable; this decision changes their instruction density, not their ownership.
+  - Focused skills remain independently invocable. This decision changes their instruction density, not their ownership.
 alternatives: |-
   ### Keep The Existing Definitions
 

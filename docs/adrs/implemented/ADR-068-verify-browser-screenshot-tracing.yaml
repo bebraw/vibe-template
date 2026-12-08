@@ -12,14 +12,14 @@ decision: |-
 
   Add screenshot-tracing regression coverage to the existing browser gate. Both bundled Chromium executables must finish a DevTools trace containing screenshot image events. Keep the test page and trace in memory, using existing Playwright failure outputs.
 
-  Require this regression and full mobile/desktop Lighthouse audits with screenshots enabled in the matching Linux ARM64 image before distributing a future browser refresh. This is a browser maintenance check; Lighthouse remains an explicit audit command rather than an unconditional application CI budget.
+  Before distributing a future browser refresh, run this regression and the full mobile and desktop Lighthouse audits in the matching Linux ARM64 image. Enable screenshots for the audits. This is a browser maintenance check. Lighthouse remains an explicit audit command rather than an unconditional application CI budget.
 
   Publish a focused correction pack for existing adopters and flag the original refresh guide's browser coordinates as historical.
 trigger: The downstream report's reproduction also crashes the template's refreshed browser. Playwright `1.62.1`'s Chromium `151.0.7922.34` passes the regression and completes full Lighthouse audits on the same environment.
 consequences: |-
   - **Positive:** browser pins support screenshot tracing used by performance audits, and the browser gate detects this failure before future refreshes.
   - **Negative:** Playwright stays on the preceding release, and the browser gate takes about ten extra seconds for the two tracing cases.
-  - **Neutral:** no dependency, application behavior, report directory, or separate CI job is added; full Lighthouse verification remains explicit during browser maintenance.
+  - **Neutral:** no dependency, application behavior, report directory, or separate CI job is added. Full Lighthouse verification remains explicit during browser maintenance.
 alternatives: |-
   ### Keep Playwright 1.63.0 Because Ordinary Browser Tests Pass
 

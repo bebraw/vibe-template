@@ -4,11 +4,11 @@ title: Disallow Inline Client Code in Worker Views
 status: implemented
 date: 2026-05-25
 context: |-
-  The Worker starter renders HTML from TypeScript files. That makes small pages easy to ship, but it also makes it easy for agents to hide browser JavaScript inside template strings. Inline client code in rendered HTML is not type checked, is harder to test directly, and can grow inside Worker files without the usual TypeScript guardrails.
+  The Worker starter renders HTML from TypeScript files. That makes small pages easy to ship, but it also makes it easy for agents to hide browser JavaScript inside template strings. TypeScript does not check inline client code in rendered HTML. This code is harder to test directly and can grow inside Worker files without the usual checks.
 
   The template should keep its Worker-first shape while steering browser behavior into typed source files whenever a project needs client-side interactivity.
 decision: |-
-  We will disallow executable browser code inline in Worker-rendered HTML.
+  Disallow executable browser code inline in Worker-rendered HTML.
 
   The fast quality gate now runs `scripts/assert-no-worker-client-scripts.mjs`, which scans `src/worker.ts` and runtime view files under `src/views/`. It permits empty external `type="module"` tags only when their root-relative source remains under `/assets/` and ends in `.js`, independent of harmless attribute ordering. It rejects:
 
@@ -16,7 +16,7 @@ decision: |-
   - inline event-handler attributes such as `onclick=`
   - `javascript:` URLs
 
-  When a project needs client behavior, that behavior should be written in typed TypeScript modules and served through the explicit same-origin asset path instead of embedded inside Worker HTML strings. Guard failures retain the opening tag or attribute's source line and column.
+  When a project needs client behavior, contributors should write typed TypeScript modules and serve them through the explicit same-origin asset path. Worker HTML strings should not contain that code. Guard failures retain the opening tag or attribute's source line and column.
 trigger: The template already enforces strict TypeScript for source files, but inline browser code inside Worker-rendered HTML bypasses that baseline. This guard closes that gap before cloned projects inherit the weaker default.
 consequences: |-
   **Positive:**
@@ -37,8 +37,8 @@ consequences: |-
 alternatives: |-
   ### Rely on review and documentation only
 
-  This was rejected because the problem is easy for agents to reintroduce in generated template strings and hard to spot in larger HTML blocks.
+  The problem is easy for agents to reintroduce in generated template strings and hard to spot in larger HTML blocks.
 
   ### Add a full client bundler now
 
-  This was rejected because the template does not currently need client-side JavaScript, and adding a bundler would make the starter heavier than the problem requires.
+  The template does not currently need client-side JavaScript, and adding a bundler would make the starter heavier than the problem requires.

@@ -9,7 +9,7 @@ amends:
 context: |
   Kirjolab amended its PDF citation-key policy twice while retaining the library UUID as the stable source identity. A whole-record supersession would discard decisions that remain in force. Adding citation terminology to the template would make every adopter depend on one product's vocabulary.
 decision: |
-  A project may define a rule as a finite set of named questions with a set of permitted answers for each. The project owns the questions, answer meanings, and historical revisions. The shared CLI validates those selections, orders revisions, and renders their history. A current revision answers every question and cites the local tests that verify those answers. The evidence can span multiple suites.
+  A project may define a rule as a finite set of named questions. Each question has a set of permitted answers. The project owns the questions, answer meanings, and historical revisions. The shared CLI validates those selections, orders revisions, and renders their history. A current revision answers every question and cites the local tests that verify those answers. The evidence can span multiple suites.
 
   Record partial supersession separately in either declared direction. A partially superseded decision can continue to own other current rules. Keep the rationale and the specific clauses affected in the decision prose.
 
@@ -27,4 +27,4 @@ extraSections:
     body: |
       ADMentor modeled recurring architecture questions and options separately from the choices made in an individual project. The W3C SKOS Recommendation gives vocabulary concepts stable identifiers distinct from their labels and definitions. Both informed our comparison of the pilot with prior work. [ADMentor paper](https://ozimmer.ch/assets/admentor-wicsa2015ubmissionv11nc.pdf) · [SKOS Reference](https://www.w3.org/TR/skos-reference/)
 
-      Historical queries resolve IDs against the checked-in glossary. If an editor broadens an answer's definition under its existing ID, the record still validates and past answers acquire the broader wording. Keep the ID for a wording clarification. Give a changed meaning a new ID and retain the old definition for earlier revisions.
+      Historical queries resolve IDs against the checked-in glossary. If an editor broadens a definition but keeps its ID, past answers take on the broader wording. The record still passes validation. Keep the ID for a wording clarification. Give a changed meaning a new ID and retain the old definition for earlier revisions.

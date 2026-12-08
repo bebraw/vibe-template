@@ -5,7 +5,7 @@ status: implemented
 date: 2026-07-15
 amendedBy:
   - ADR-043
-context: The local `quality:gate` ran three npm scripts through a shell chain. npm announced each child command, but a long browser or mutation phase could produce no output for long enough to look hung. The gate must retain its sequential fail-fast behavior and stream the underlying tools' output without adding a dependency or a persistent state target.
+context: The local `quality:gate` ran three npm scripts in a shell chain. npm announced each child command. A long silence during browser or mutation tests could look like a stalled run. The gate must retain its sequential fail-fast behavior and stream the underlying tools' output without adding a dependency or a persistent state target.
 decision: |-
   Run the full local gate through a small repository-owned Node script. The runner names each phase, reports completion or failure with elapsed time, and emits a heartbeat every 30 seconds while the current phase remains active. Child processes inherit standard input and output so their native interactive behavior and live logs remain available.
 

@@ -4,24 +4,24 @@ title: Add Optional Cloudflare Application Kits
 status: implemented
 date: 2026-09-04
 context: |-
-  A downstream lecture project needs a repeatable Workers AI boundary, room-scoped voting state, and a progressively enhanced form flow. Those patterns could help later projects, but placing them in the starter Worker would preselect product behavior, state, model use, and client interaction for every clone.
+  A downstream lecture project needs a repeatable Workers AI boundary, room-scoped voting state, and a progressively enhanced form flow. Those patterns could help later projects. Including them in the starter Worker would choose product behavior, state, model use, and client interaction for every clone.
 
-  The request also exposed a separate operational gap: the normal quality gate does not prove that the active runtime matches the package contract, Wrangler is authenticated, declared bindings can generate types, or the Worker can produce a deployment bundle.
+  The normal quality gate leaves four questions open. Does the active runtime match the package contract? Has Wrangler authenticated? Can the declared bindings generate types? Can the Worker produce a deployment bundle?
 
   The unresolved design question is whether progressive interaction should become a core browser opinion or remain independently selectable until practical use demonstrates that it generalizes.
 decision: |-
   Add three independently selectable capability kits:
 
   1. `workers-ai` provides a generated-type binding adapter, configurable model variable, JSON Schema request, mandatory runtime validation, bounded timeout, deterministic fallback, and network-free mock runner.
-  2. `room-state` provides one SQLite-backed Durable Object per deterministic room id, predefined choices, pseudonymous replaceable votes, aggregate counts, reset/seed RPC operations, conventional HTML GET/POST behavior, and Workers-runtime tests. Seed and reset composition requires an application-owned authorization callback.
-  3. `progressive-interaction` provides typed browser code that intercepts only explicitly marked conventional forms, fetches returned HTML, replaces a declared fragment, preserves URL/history/focus coherence, falls back to native submission, and includes a JavaScript-disabled Playwright scenario.
+  2. `room-state` provides one SQLite-backed Durable Object per deterministic room id. It supports predefined choices, pseudonymous replaceable votes, aggregate counts, and reset/seed RPC operations. It includes conventional HTML GET/POST behavior and Workers-runtime tests. Seed and reset composition requires an application-owned authorization callback.
+  3. `progressive-interaction` uses typed browser code to intercept only explicitly marked conventional forms. It fetches the returned HTML and replaces the declared fragment. It keeps the URL, history, and focus consistent and can fall back to native submission. The kit includes a Playwright scenario with JavaScript disabled.
 
   Keep all three out of the default Worker runtime. In particular, keep progressive interaction separate from room state and from the core template until repeated use supports a narrower follow-up decision.
 
   Add a dependency-free `npm run preflight` command to the default template because it validates operational readiness rather than choosing application behavior. It checks Node/npm, the repo-pinned Wrangler binary, authentication, binding-type generation, and a non-provisioning deploy dry run. Preflight captures child output and uses only a disposable operating-system temporary directory for its own artifacts.
 
-  Keep lecture-specific data outside the template and kits: no event names, voting choices, ticket URLs, AI prompts, output schemas, seed values, or prompt-composition rules are included.
-trigger: A downstream request recommended a small default template plus optional Workers AI and room-state kits, with progressive interaction remaining optional through the first practice run and a generic deployment preflight considered for the baseline.
+  Keep lecture-specific data outside the template and kits. Exclude event names, voting choices, ticket URLs, AI prompts, output schemas, seed values, and prompt-composition rules.
+trigger: A downstream request recommended a small default template with optional Workers AI and room-state kits. It proposed keeping progressive interaction optional through the first practice run and considering a generic deployment preflight for the baseline.
 consequences: |-
   **Positive:**
 

@@ -6,7 +6,7 @@ date: 2026-05-31
 amends:
   - ADR-022
 context: |-
-  ADR-022 added Stryker mutation testing to the quality gate, and ADR-028 made repeated local runs faster through incremental mode. The Stryker configuration still used a fixed worker count, which underuses larger development machines while encoding an assumption that may be too aggressive or too conservative for downstream clones of the template.
+  ADR-022 added Stryker mutation testing to the quality gate, and ADR-028 made repeated local runs faster through incremental mode. Stryker used a fixed worker count. It left capacity unused on larger development machines. Downstream projects might need more or fewer workers.
 
   Stryker supports percentage-based `concurrency`, computed from the available logical parallelism on the host. That keeps the template portable across different machines without adding local wrapper scripts or per-user configuration.
 decision: Set Stryker worker concurrency to `50%` in `stryker.config.mjs`.

@@ -9,7 +9,7 @@ amends:
 amendedBy:
   - ADR-043
 context: |-
-  ADR-022 added a full Stryker mutation job to the GitHub Actions workflow, and ADR-028 moved the local quality gate to incremental mutation testing while keeping GitHub CI on a clean full mutation run.
+  ADR-022 added a full Stryker mutation job to GitHub Actions. ADR-028 switched the local quality gate to incremental testing. GitHub CI kept a clean full run.
 
   Local Agent CI still reads `.github/workflows/ci.yml` directly. Without an explicit workflow guard, `npm run ci:local` can schedule the same `quality-mutation` job that is intended to be the GitHub-only clean-room signal. That makes the local CI loop duplicate expensive mutation work already covered by `npm run quality:gate` through incremental Stryker.
 decision: |-
@@ -36,7 +36,7 @@ consequences: |-
 alternatives: |-
   ### Split The Mutation Job Into A Separate Workflow
 
-  This would keep the local CI workflow file free of a GitHub-only job, but it would add another workflow file and more structure to a lightweight template.
+  This would remove the GitHub-only job from the local CI workflow. The lightweight template would have to maintain another workflow file.
 
   ### Remove Mutation From GitHub Actions
 

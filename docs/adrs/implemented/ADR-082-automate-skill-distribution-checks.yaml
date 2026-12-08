@@ -9,7 +9,7 @@ amends:
 context: |-
   A skill could pass structural validation while its README link was stale or a distributed copy still contained older instructions. The modern-web skill also repeated the same package pin and two environment settings in three commands.
 decision: |-
-  Extend the existing Node validator with a repository mode that checks the README catalog and designated distribution copies against the canonical skills. Run it in the fast quality gate. Keep the directory argument for validating individual skills, including skills outside this checkout.
+  Add a repository mode to the existing Node validator. In this mode, the validator compares the README catalog and designated distribution copies with the canonical skills. Run it in the fast quality gate. Keep the directory argument for validating individual skills, including skills outside this checkout.
 
   Put the reviewed modern-web package coordinate and the two environment settings in the root `web:guidance` npm script. The skill owns when to search, how to assess guide relevance and browser fallbacks, and when an audit authorizes edits.
 trigger: A review of redundant verification and recurring manual skill checks found both policies could use existing repository tooling.

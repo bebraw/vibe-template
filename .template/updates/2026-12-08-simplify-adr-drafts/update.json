@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-08-simplify-adr-drafts",
+  "title": "Use Simplified Technical English style for ADRs",
+  "status": "implemented",
+  "risk": "low",
+  "supersedes": [],
+  "adrs": ["docs/adrs/implemented/ADR-084-use-ste-for-adr-prose.yaml"],
+  "touches": ["docs/adrs/proposed/ADR-000-template.yaml", "specs/adr-rules/spec.md"],
+  "checks": ["node scripts/adr-rules.mjs --check"]
+}

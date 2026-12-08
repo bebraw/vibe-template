@@ -6,7 +6,7 @@ date: 2026-11-30
 amends:
   - ADR-041
 context: |-
-  Prettier 3.10.1 ships a second CLI that uses the same formatting engine. On a copy of the template, the cold check fell from 1.45 to 0.73 seconds and the warm check from 0.34 to 0.12 seconds.
+  Prettier 3.10.1 ships a second CLI that uses the same formatting engine. On a copy of the template, the cold check fell from 1.45 to 0.73 seconds. The warm check fell from 0.34 to 0.12 seconds.
 decision: |-
   Run the experimental CLI for the root and copyable kit's whole-tree format checks. Use its content cache at the existing root cache path. Disable the cache in the kit. Use the standard CLI for formatting writes and for affected-file checks, where explicitly naming a symlink must produce an error.
 trigger: A local comparison found faster full-tree checks with the pinned formatter.

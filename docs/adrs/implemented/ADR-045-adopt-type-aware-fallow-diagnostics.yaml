@@ -6,7 +6,7 @@ date: 2026-07-30
 amends:
   - ADR-033
 context: |-
-  ADR-033 adopted Fallow 2.x as a pinned, advisory readability tool. Fallow 3.10 makes its bounded TypeScript semantic pass a stable optional contract and packages an exact-version companion with npm installs. The semantic pass can refine existing dead-code candidates with exact symbol identity and report public-signature type coupling without taking ownership of compiler diagnostics or general typed linting.
+  ADR-033 adopted Fallow 2.x as a pinned, advisory readability tool. Fallow 3.10 makes its bounded TypeScript semantic pass a stable optional contract and packages an exact-version companion with npm installs. The semantic pass can identify exact symbols in suspected dead code and report type coupling in public signatures. Compiler diagnostics and general typed linting remain separate.
 
   Fallow 3.x also provides a self-contained interactive codebase map. The template already ignores `.fallow/`, making that directory a suitable explicit target for the disposable report.
 decision: |-
@@ -14,7 +14,7 @@ decision: |-
 
   Expose `npm run diagnostics:map` as an opt-in command that writes `.fallow/codebase-map.html` without opening a browser. Keep the map and all Fallow caches ignored under `.fallow/`.
 
-  Ignore the `typescript-7` dependency alias in Fallow because the repository invokes that compiler through an explicit `node_modules` script path, which Fallow intentionally excludes from project entry-point analysis.
+  Tell Fallow to ignore the `typescript-7` dependency alias. The repo invokes that compiler through an explicit `node_modules` script path. Fallow deliberately excludes such paths from project entry-point analysis.
 
   Type-aware Fallow remains advisory. `npm run typecheck` owns TypeScript compiler correctness, and Oxlint owns local lint findings. An incomplete semantic pass conservatively retains findings instead of failing the diagnostic workflow.
 trigger: The user asked to upgrade Fallow to its latest release and adopt its new features.
@@ -41,8 +41,8 @@ alternatives: |-
 
   ### Require Complete Semantic Analysis
 
-  This was rejected because the diagnostics are advisory and Fallow intentionally abstains for dynamic or incomplete code patterns. Best-effort mode keeps those findings visible without turning semantic coverage gaps into workflow failures.
+  The diagnostics are advisory and Fallow intentionally abstains for dynamic or incomplete code patterns. Best-effort mode keeps those findings visible without turning semantic coverage gaps into workflow failures.
 
   ### Add The Interactive Map To `diagnostics:codebase`
 
-  This was rejected because routine text diagnostics should not write a report artifact. Map generation remains an explicit contributor action.
+  Routine text diagnostics should not write a report artifact. Map generation remains an explicit contributor action.

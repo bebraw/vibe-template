@@ -9,11 +9,11 @@ supersedes:
 context: |-
   The repo moved from npm to pnpm to improve repeated install speed and cache behavior.
 
-  That change worked for normal local development, but local Agent CI continued to fail under its warmed `node_modules` mount layout. The failures were not limited to one tool: Vitest, Playwright, and Wrangler all hit runtime resolution problems from `/tmp/warm-modules/...` when executed inside Agent CI runner containers.
+  That change worked for normal local development, but local Agent CI continued to fail under its warmed `node_modules` mount layout. Inside Agent CI runner containers, Vitest, Playwright, and Wrangler all failed to resolve runtime dependencies from `/tmp/warm-modules/...`.
 
   Because the template treats local Agent CI as the preferred verification path, package-manager choice needs to optimize for reliable local CI behavior first.
 decision: |-
-  We will return to npm as the repo's pinned package manager.
+  Return to npm as the repo's pinned package manager.
 
   The template now uses:
 
@@ -23,7 +23,7 @@ decision: |-
   - a committed `package-lock.json`
   - npm-based repo scripts and documentation for routine development and verification
   - CI-side npm cache restoration that does not depend on the Node-bundled npm version
-trigger: This decision was triggered by repeated local Agent CI failures with pnpm under warmed dependency mounts, even after trying both isolated and hoisted layouts and tool-specific execution workarounds.
+trigger: Local Agent CI repeatedly failed with pnpm on warmed dependency mounts. We tried isolated and hoisted layouts and tool-specific workarounds. The failures persisted.
 consequences: |-
   **Positive:**
 
@@ -43,8 +43,8 @@ consequences: |-
 alternatives: |-
   ### Keep pnpm and continue patching around Agent CI
 
-  This was rejected because the failures affected multiple tools and kept moving between packages. That pattern indicates a mismatch between Agent CI's warmed mount design and pnpm's runtime resolution behavior in this repo.
+  The failures affected multiple tools and kept moving between packages. That pattern indicates a mismatch between Agent CI's warmed mount design and pnpm's runtime resolution behavior in this repo.
 
   ### Patch or fork Agent CI
 
-  This was rejected for now because the template should stay lightweight. Carrying a custom Agent CI fork would be a heavier maintenance burden than using the package manager that works more naturally with the current local CI model.
+  We rejected this option for now because the template should stay lightweight. Maintaining a custom Agent CI fork would take more work than using the package manager that fits the current local CI model.

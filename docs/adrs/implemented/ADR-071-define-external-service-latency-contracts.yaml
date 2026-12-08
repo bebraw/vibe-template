@@ -8,16 +8,16 @@ context: |-
 
   The template needs a reusable acceptance and evaluation convention while remaining lightweight. External services and user interactions differ enough that a universal timeout or optimization strategy would encode application assumptions.
 decision: |-
-  Require specs for external-service features to define an explicit latency budget, its measurement method, and user-visible behavior when the budget is exceeded. Distinguish the expected latency target, a dependency timeout, and an overall request deadline. [Spec guidance](../../../specs/README.md#external-service-features) and the [feature template](../../../specs/feature-template/spec.md) own the acceptance contract.
+  Each external-service feature spec must set a latency budget and explain how to measure it. It must describe what users see when a request exceeds the budget. Distinguish the expected latency target, a dependency timeout, and an overall request deadline. [Spec guidance](../../../specs/README.md#external-service-features) and the [feature template](../../../specs/feature-template/spec.md) own the acceptance contract.
 
   Use the existing [development guide](../../development.md#external-service-evaluation-and-timing) for privacy-safe total and stage timings that distinguish dependency latency from application overhead. Timing records contain a bounded operation name, duration, outcome, and timeout status, excluding prompts, responses, credentials, and personal data. This extends the minimal operational evidence established by [ADR-060](./ADR-060-refresh-worker-operational-contracts.yaml).
 
-  Evaluate representative requests early, before building the full interaction, with output quality, latency, and failures as explicit decision inputs. Record the evaluation method and limitations with the feature's acceptance evidence. Use deterministic local substitutes to verify deadline and failure behavior in CI; real-service evaluation remains separate.
+  Evaluate representative requests early, before building the full interaction, with output quality, latency, and failures as explicit decision inputs. Record the evaluation method and limitations with the feature's acceptance evidence. Use deterministic local substitutes to verify deadline and failure behavior in CI. Real-service evaluation remains separate.
 
   Implement this convention through documentation and a portable update pack. Add no dependency, telemetry service, or paid CI calls. Applications own model selection, token limits, streaming, and caching. Defer a shared timing abstraction until repeated usage demonstrates a useful common contract.
 consequences: |-
   - **Positive:** latency and reliability become reviewable acceptance criteria, and timing evidence helps identify dependency delays versus application overhead.
-  - **Negative:** feature authors must choose defensible budgets and maintain representative evaluation evidence; deterministic CI cannot establish a real provider's latency or reliability.
+  - **Negative:** feature authors must choose defensible budgets and maintain representative evaluation evidence. Deterministic CI cannot establish a real provider's latency or reliability.
   - **Neutral:** applications choose their own values and implementation mechanisms, and existing observability configuration remains unchanged.
 alternatives: |-
   ### Rely on Provider Timeouts and Output Quality

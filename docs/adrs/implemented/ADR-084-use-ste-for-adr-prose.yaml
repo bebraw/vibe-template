@@ -1,0 +1,13 @@
+adrSchema: 1
+id: ADR-084
+title: Use Simplified Technical English style for ADR prose
+status: implemented
+date: 2026-12-08
+context: |
+  In ADR-081, Stryker and oxmutate classified the same mutants differently. Naming each tool in its own sentence made the difference easier to see. ADR-077 showed a similar benefit when we separated an author's permission from a policy condition.
+decision: |
+  Use the explanatory style of Simplified Technical English for existing and future ADRs. Start a draft with the problem, the choice, and the reason. Add other fields when they help explain the choice.
+
+  Review historical edits against the original. Keep conditions, requirement strength, evidence, and project terms intact. The [authoring contract](../../../specs/adr-rules/spec.md#record-format) defines the style.
+alternatives: |
+  An optional editing pass helped in the trial, but gave authors no common default. A strict vocabulary or an automated sentence limit could flag long sentences. Neither can tell whether a rewrite changed the decision.

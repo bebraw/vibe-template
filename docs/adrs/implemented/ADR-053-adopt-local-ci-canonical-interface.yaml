@@ -67,12 +67,8 @@ consequences: |-
 alternatives: |-
   ### Upgrade the Compatibility Package Only
 
-  Pinning `@redwoodjs/agent-ci` 0.18.0 would preserve every old repository name,
-  but each invocation would warn and new clones would depend on an interface that
-  upstream has already replaced. That is a poor default for a reusable template.
+  Pinning `@redwoodjs/agent-ci` 0.18.0 would preserve every old repository name. Each invocation would warn, and new clones would depend on an interface upstream already replaced. That is a poor default for a reusable template.
 
   ### Keep Legacy Configuration Names with the Canonical Package
 
-  Local CI accepts `.env.agent-ci` and `AGENT_CI_*` during the `0.x` line, but
-  standardizing on those aliases would make a later compatibility removal more
-  disruptive and leave active guidance inconsistent with upstream documentation.
+  Local CI accepts `.env.agent-ci` and `AGENT_CI_*` in the `0.x` line. Standardizing on those aliases would conflict with upstream guidance and make a later removal more disruptive.

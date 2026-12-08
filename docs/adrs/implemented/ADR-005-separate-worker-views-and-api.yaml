@@ -9,9 +9,9 @@ context: |-
 
   That shape is acceptable for a throwaway spike, but it is the wrong default for a template that is meant to evolve. Once developers add more routes, responses, or UI states, a single-file Worker becomes harder to extend safely and harder to navigate during review.
 
-  The template should steer contributors toward a source layout that already distinguishes between API behavior and rendered views, even while the app surface remains minimal.
+  Even a small starter app should show contributors where API behavior belongs and where to render views.
 decision: |-
-  We will keep the Worker entry point in `src/worker.ts`, but separate implementation concerns under `src/api/` and `src/views/`.
+  Keep the Worker entry point in `src/worker.ts`, but separate implementation concerns under `src/api/` and `src/views/`.
 
   The starter layout now uses:
 
@@ -39,8 +39,8 @@ consequences: |-
 alternatives: |-
   ### Keep all starter logic in `src/worker.ts`
 
-  This was rejected because it optimizes for the first few lines of code at the expense of the template's long-term evolvability.
+  It optimizes for the first few lines of code at the expense of the template's long-term evolvability.
 
   ### Introduce a heavier framework-style folder structure
 
-  This was rejected because the template should stay lightweight and avoid prescribing a larger application architecture than necessary.
+  The template should stay lightweight and avoid prescribing a larger application architecture than necessary.

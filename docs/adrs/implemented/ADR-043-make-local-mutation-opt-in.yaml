@@ -17,9 +17,9 @@ amends:
   - ADR-030
   - ADR-042
 context: |-
-  The local baseline quality gate runs for every non-documentation change. ADR-028 reduced repeated mutation cost by enabling Stryker incremental mode, but its first run remains a full mutation pass and later runs can still invalidate substantial work. Mutation testing measures assertion strength rather than baseline functional correctness, and the clean GitHub mutation job already protects runtime-relevant changes without trusting local incremental state.
+  The local baseline quality gate runs for every non-documentation change. ADR-028 made repeated mutation tests cheaper with Stryker incremental mode. The first run still tests all mutations. Later runs can still invalidate much of that work. Mutation testing measures assertion strength rather than baseline functional correctness, and the clean GitHub mutation job already protects runtime-relevant changes without trusting local incremental state.
 
-  The current source surface keeps local mutation time manageable, but `vibe-template` must also remain a lightweight default for downstream projects whose mutation workload may grow substantially. An unconditional mutation phase therefore creates a scaling cost in the canonical local readiness path.
+  Local mutation tests take a manageable time on the current source. Downstream mutation workloads may grow substantially, so `vibe-template` still needs a lightweight default. An unconditional mutation phase therefore creates a scaling cost in the canonical local readiness path.
 decision: |-
   Keep the baseline `npm run quality:gate` focused on deterministic fast checks and browser tests.
 

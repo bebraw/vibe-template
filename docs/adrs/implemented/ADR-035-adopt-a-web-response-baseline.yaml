@@ -3,7 +3,7 @@ id: ADR-035
 title: Adopt a Web Response Baseline
 status: implemented
 date: 2026-07-12
-context: The starter Worker returns valid server-rendered HTML, but cloned projects should not have to rediscover inexpensive browser security and accessibility defaults. A generic template cannot choose deployment-specific policies such as HSTS, crawler access, analytics consent, or canonical production URLs.
+context: The starter Worker returns valid server-rendered HTML. Cloned projects should also inherit inexpensive browser security and accessibility defaults. A generic template cannot choose deployment-specific policies such as HSTS, crawler access, analytics consent, or canonical production URLs.
 decision: |-
   The starter will enforce a small, broadly applicable web response baseline:
 
@@ -28,8 +28,8 @@ consequences: |-
 alternatives: |-
   ### Adopt the complete Website Specification checklist
 
-  Rejected because many checklist items depend on whether a project is public, indexed, authenticated, multilingual, or collecting personal data.
+  Many checklist items depend on whether a project is public, indexed, authenticated, multilingual, or collecting personal data.
 
   ### Document headers without setting them
 
-  Rejected because safe defaults are deterministic and inexpensive to enforce in the shared response helper.
+  Safe defaults are deterministic and inexpensive to enforce in the shared response helper.

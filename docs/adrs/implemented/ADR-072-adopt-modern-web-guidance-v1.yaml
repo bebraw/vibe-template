@@ -14,18 +14,18 @@ decision: |-
 
   Keep the local adaptation and adjacent Apache-2.0 license. Adopt focused action-oriented queries, one retry for weak results, and complete reading of guides returned through temporary-file paths.
 
-  Add `legacy-scan <path> --json` only for explicit broad modernization or legacy-pattern audits. Review each candidate against its `keepWhen` / `dropWhen` rubric, discard false positives and intentional fallbacks, and report verified opportunities with the scanner's limited coverage. Audit-only requests stop at the report. Authorized modernization retrieves the relevant guide with the local pinned command, preserves required browser fallbacks, and reruns the scan and relevant checks. The JSON's unpinned `retrieveCommand` is not an approved invocation. Component-specific work continues to use focused retrieval.
+  Add `legacy-scan <path> --json` only for explicit broad modernization or legacy-pattern audits. Check each candidate against its `keepWhen` / `dropWhen` rubric. Discard false positives and intentional fallbacks. Report verified opportunities and state what the scanner covers. Audit-only requests stop at the report. Authorized modernization retrieves the relevant guide with the local pinned command, preserves required browser fallbacks, and reruns the scan and relevant checks. The JSON's unpinned `retrieveCommand` is not an approved invocation. Component-specific work continues to use focused retrieval.
 
-  Set `DISABLE_TELEMETRY=1` and `ENABLE_FILE_LOGGING=false` on every command. The reviewed telemetry code returns before creating its client when disabled; optional file logging is independently controlled. Scanning writes stdout and does not modify source. Normal use retains npm's existing cache; large guide output may use operating-system temporary files. Upgrade verification uses a disposable npm cache. Do not introduce repository reports, `.mwgrc`, installer-generated skills, an automatic updater, or a CI gate.
+  Set `DISABLE_TELEMETRY=1` and `ENABLE_FILE_LOGGING=false` on every command. The reviewed telemetry code returns before creating its client when disabled. Optional file logging is independently controlled. Scanning writes stdout and does not modify source. Normal use retains npm's existing cache. Large guide output may use operating-system temporary files. Upgrade verification uses a disposable npm cache. Do not introduce repository reports, `.mwgrc`, installer-generated skills, an automatic updater, or a CI gate.
 
   This supersedes ADR-067's reviewed coordinates and preserves ADR-052's integration boundaries, browser-support policy, and optional browser-types guidance, with the scoped audit extension above.
 extraSections:
   - heading: Verification
     body: |-
       - Verified package integrity, source tag/commit, published instruction equality, and telemetry/file-write behavior.
-      - Exercised pinned search and retrieval with telemetry disabled in a disposable npm cache; retrieval returned a complete temporary guide file.
+      - Exercised pinned search and retrieval with telemetry disabled in a disposable npm cache. Retrieval returned a complete temporary guide file.
       - A disposable HTML fixture with premature `input:invalid` error styling returned the expected guide and contextual verification rubric.
-      - Scanning `src` returned zero findings across 35 rules covering 33 guides, with five docs/test files skipped. This establishes scanner operation, not comprehensive browser or accessibility coverage.
+      - The scanner checked `src` against 35 rules covering 33 guides and found no matches. It skipped five documentation or test files. This establishes scanner operation, not comprehensive browser or accessibility coverage.
 
       ### Patch review on 2026-11-25
 

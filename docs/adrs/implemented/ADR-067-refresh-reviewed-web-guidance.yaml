@@ -14,10 +14,10 @@ decision: |-
 
   Pin search and retrieval to `modern-web-guidance@0.0.191`. Its npm artifact records `GoogleChrome/modern-web-guidance-src` tag `v0.0.191` and source commit `7b4b980569da01d6e9f4379bd852b903fac0554d`, with integrity `sha512-BF3UZQKsA3+Xi3iSkxMn68Nx2xaf6fr+awsVDIg4F9Vqfh8wvzOTTWtHnktOJOxfrr+hzZzWmrBs5vR3MO4dBA==`.
 
-  Verify the downloaded tarball against that integrity, inspect the telemetry opt-out, and exercise search and retrieval with `DISABLE_TELEMETRY=1` in a disposable npm cache. Keep the existing license, Baseline support policy, primary-documentation fallback, and prohibition on automatic or moving-version updates.
+  Verify the downloaded tarball against that integrity value. Inspect the telemetry opt-out. Test search and retrieval with `DISABLE_TELEMETRY=1` in a disposable npm cache. Keep the existing license, Baseline support policy, primary-documentation fallback, and prohibition on automatic or moving-version updates.
 
   This supersedes only ADR-052's reviewed snapshot and artifact coordinates. Its integration boundaries and optional browser-types recommendation remain active.
-trigger: The dependency review found the newer artifact; the user requested its update alongside the project toolchain.
+trigger: The dependency review found the newer artifact. The user requested its update alongside the project toolchain.
 consequences: |-
   - **Positive:** browser implementation can retrieve the newer guide set through the same reviewed interface.
   - **Negative:** the artifact remains a sizeable on-demand download and needs deliberate review for future upgrades.

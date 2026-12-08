@@ -7,7 +7,7 @@ amends:
   - ADR-009
   - ADR-030
 context: |-
-  The browser and full mutation jobs run for every pull request and push to `main`. Recent CI measurements showed that the mutation job was the workflow critical path at roughly 109 seconds, including a 73-second mutation step and a 19-second dependency install. Documentation, specs, template update packs, formatter metadata, and agent skill material cannot affect the Worker runtime or its browser and mutation results, yet changes limited to those areas still paid the full cost.
+  The browser and full mutation jobs run for every pull request and push to `main`. In recent CI measurements, the mutation job determined workflow duration at roughly 109 seconds. The mutation step took 73 seconds and dependency installation took 19 seconds. Documentation, specs, template update packs, formatter metadata, and agent skill material cannot change the Worker runtime or its browser and mutation results. Changes limited to these files still ran both jobs in full.
 
   The template needs to preserve strong verification for source and configuration changes. A path classifier therefore must prefer unnecessary work over a false skip whenever a path or commit range is uncertain.
 decision: |-

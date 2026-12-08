@@ -6,7 +6,7 @@ date: 2026-08-03
 context: |-
   Large initiatives can remain too uncertain for a responsible spec or implementation plan while also exceeding one agent session. The upstream `mattpocock/skills` Wayfinder workflow addresses this with a map of questions, dependencies, decision fog, and progressive resolution.
 
-  Its default implementation uses an issue tracker as the canonical map, creates child issues and labels, claims work through assignments, and depends on several companion skills. This template intentionally keeps related development context in the repository and should not require GitHub Issues or a larger workflow suite for occasional discovery work.
+  The upstream workflow uses an issue tracker as its main map. It creates child issues and labels, uses assignments to claim work, and requires several companion skills. This template intentionally keeps related development context in the repository and should not require GitHub Issues or a larger workflow suite for occasional discovery work.
 
   The repository already treats `ARCHITECTURE.md`, ADRs, and feature specs as durable authority. A planning workflow must preserve that boundary rather than leaving lasting decisions only in transient map entries.
 decision: |-
@@ -14,8 +14,8 @@ decision: |-
 
   Make Wayfinder explicitly invoked and limit it to large, uncertain, multi-session initiatives. Store each effort as one reviewable `docs/wayfinding/<effort>.md` file by default. Do not require an issue tracker, labels, assignments, coordination branches, setup files, or companion skills.
 
-  Treat a wayfinding map as working context. When a resolution changes a lasting architectural constraint or feature contract, update the appropriate architecture document, ADR, or feature spec and keep only a concise pointer in the map. Keep throwaway research and prototypes outside the repository unless the user approves a durable artifact.
-trigger: The user approved adapting the evaluated Wayfinder approach for the template and asked that it remain lightweight and repository-local because the project does not use GitHub Issues.
+  Treat a wayfinding map as working context. When the team settles a lasting constraint or feature contract, update the relevant architecture document, ADR, or feature spec. Keep only a short pointer in the map. Keep throwaway research and prototypes outside the repository unless the user approves a durable artifact.
+trigger: The user approved adapting Wayfinder. Because the project does not use GitHub Issues, they asked for a lightweight workflow that stays in the repository.
 consequences: |-
   **Positive:**
 

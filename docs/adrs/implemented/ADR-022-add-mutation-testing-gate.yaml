@@ -18,21 +18,21 @@ amendedBy:
 context: |-
   The repo already requires high unit coverage for runtime `src/` code, but coverage only proves that tests execute code. It does not prove that the tests contain assertions strong enough to detect meaningful behavior changes.
 
-  StrykerJS provides mutation testing for JavaScript and TypeScript projects. Its current documentation recommends a checked-in config file, `stryker run`, the Vitest runner for Vitest projects, and the TypeScript checker when TypeScript mutants should be rejected before running tests.
+  StrykerJS provides mutation testing for JavaScript and TypeScript projects. The documentation recommends a checked-in config file and `stryker run`. It recommends the Vitest runner for Vitest projects. It recommends the TypeScript checker for projects that want to reject invalid TypeScript mutants before tests run.
 
   The template now has a small enough runtime surface that mutation testing is practical as a full-gate check. The fast gate should remain focused on quick iteration, but the baseline readiness path should also verify assertion strength.
 decision: |-
-  We will add Stryker mutation testing as a separate mutation gate:
+  Add Stryker mutation testing as a separate mutation gate:
 
   - `npm run mutation` runs `stryker run`.
   - `stryker.config.mjs` configures Stryker with the Vitest runner and TypeScript checker.
   - Mutation testing targets runtime `src/**/*.ts` files and excludes declarations, unit tests, end-to-end tests, and `src/test-support.ts`.
-  - Mutation reports are written under `reports/mutation/`.
+  - Stryker writes mutation reports under `reports/mutation/`.
   - Stryker's temporary sandbox stays under ignored `.stryker-tmp/`.
   - `npm run quality:gate` runs the fast gate, browser gate, and mutation gate in that order.
   - The GitHub Actions workflow runs mutation testing as a separate `quality-mutation` job.
 
-  The mutation score break threshold is part of the quality gate, so mutation testing must fail the build when the score falls below the configured threshold.
+  The quality gate includes the mutation score break threshold. Mutation testing must fail the build if the score falls below that threshold.
 trigger: The user asked to add mutation testing support based on the Stryker documentation and include it in the project quality gate.
 consequences: |-
   **Positive:**
@@ -53,12 +53,12 @@ consequences: |-
 alternatives: |-
   ### Put mutation testing in the fast gate
 
-  This was rejected because mutation testing is intentionally heavier than formatting, type checking, audit, and unit coverage. Keeping it out of the fast gate preserves a quick iteration path.
+  Mutation testing is intentionally heavier than formatting, type checking, audit, and unit coverage. Keeping it out of the fast gate preserves a quick iteration path.
 
   ### Use Stryker's command runner instead of the Vitest runner
 
-  This was rejected because the official Vitest runner supports Vitest projects directly and can use Stryker's coverage analysis instead of treating tests as an opaque command.
+  The official Vitest runner supports Vitest projects directly and can use Stryker's coverage analysis instead of treating tests as an opaque command.
 
   ### Skip the TypeScript checker
 
-  This was rejected because type-invalid mutants waste test runner time and make reports less useful for TypeScript code.
+  Type-invalid mutants waste test runner time and make reports less useful for TypeScript code.

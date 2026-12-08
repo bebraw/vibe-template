@@ -5,7 +5,7 @@ status: implemented
 recordedStatus: accepted
 date: 2026-03-28
 context: |-
-  The Worker starter now has a concrete UI surface, but its first implementation used large inline style blocks inside the rendered HTML. That kept the stub self-contained, but it is not a good default once the repo already carries frontend-oriented tooling and a reusable styling baseline would help future experiments.
+  The Worker starter now has a concrete UI surface, but its first implementation used large inline style blocks inside the rendered HTML. That kept the stub self-contained. The repo already has frontend tools, and future experiments would benefit from a reusable styling baseline.
 
   The reference `thesis-journey-tracker` repo already uses a lightweight Tailwind v4 pipeline:
 
@@ -16,7 +16,7 @@ context: |-
 
   That shape fits this template as well because it stays small, explicit, and easy to remove if a project chooses a different styling approach later.
 decision: |-
-  We will adopt the same lightweight Tailwind v4 setup pattern for the starter Worker UI.
+  Adopt the same lightweight Tailwind v4 setup pattern for the starter Worker UI.
 
   The template now uses:
 
@@ -42,12 +42,12 @@ consequences: |-
 
   **Neutral:**
 
-  - The starter app remains intentionally small; Tailwind changes the styling workflow more than the app behavior.
+  - The starter app remains intentionally small. Tailwind changes the styling workflow more than the app behavior.
 alternatives: |-
   ### Keep inline CSS in the rendered HTML
 
-  This was rejected because it makes the starter harder to extend and does not match the reference repo’s reusable styling setup.
+  It makes the starter harder to extend and does not match the reference repo’s reusable styling setup.
 
   ### Add a heavier frontend bundler or component framework
 
-  This was rejected because the template should stay lightweight and preserve the current Worker-first architecture.
+  The template should stay lightweight and preserve the current Worker-first architecture.

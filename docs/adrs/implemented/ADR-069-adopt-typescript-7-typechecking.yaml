@@ -3,7 +3,7 @@ id: ADR-069
 title: Adopt TypeScript 7 Type Checking
 status: implemented
 date: 2026-07-08
-preamble: Originally numbered ADR-034; renumbered to resolve a collision with the Agent CI progress decision.
+preamble: This decision originally used ID ADR-034. We changed its ID to distinguish it from the Agent CI progress decision.
 context: |-
   TypeScript 7.0 is a native port of the compiler and language service. It is
   published through the `typescript` package and provides a much faster `tsc`.
@@ -13,9 +13,7 @@ context: |-
   direct replacement of the `typescript` package would risk breaking mutation
   testing even if project type checking succeeds.
 decision: |-
-  Use TypeScript 7.0.2 for the template's project type-checking command while
-  keeping the TypeScript 6 compatibility package available under the canonical
-  `typescript` dependency name for tools that import the compiler API.
+  Use TypeScript 7.0.2 for project type checks. Keep the TypeScript 6 compatibility package under the canonical `typescript` dependency name for tools that import the compiler API.
 
   The dependency layout is:
 
@@ -48,10 +46,10 @@ consequences: |-
 alternatives: |-
   ### Replace `typescript` With TypeScript 7 Directly
 
-  This was rejected for the first migration because TypeScript 7.0 does not ship
+  We rejected this option for the first migration because TypeScript 7.0 does not ship
   the stable compiler API expected by compiler-API tooling.
 
   ### Stay On TypeScript 6
 
-  This was rejected because the project can adopt TypeScript 7 for `tsc` without
+  The project can adopt TypeScript 7 for `tsc` without
   dropping the TypeScript 6 API compatibility needed by other tools.

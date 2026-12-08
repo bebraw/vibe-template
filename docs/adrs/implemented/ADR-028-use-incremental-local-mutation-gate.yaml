@@ -18,9 +18,9 @@ amendedBy:
 context: |-
   ADR-022 added Stryker mutation testing to the full quality gate and CI workflow. That improved assertion-strength checks, but full local mutation runs slow down regular development once the source and test surface grows.
 
-  Stryker supports incremental mode, which stores mutation results and reuses valid prior results on later runs. Incremental mode is well suited to repeated local quality-gate checks because most routine changes touch source and tests rather than package metadata, Stryker configuration, Vitest configuration, TypeScript configuration, or other execution environment inputs.
+  Stryker supports incremental mode, which stores mutation results and reuses valid prior results on later runs. Most local changes affect source or tests, so repeated checks benefit from incremental mode. They rarely change package metadata, Stryker, Vitest or TypeScript configuration, or other execution inputs.
 
-  GitHub Actions remains the right place to run a full mutation pass because it starts from a clean checkout and protects the main branch from incremental-report drift or missed environment changes.
+  GitHub Actions starts from a clean checkout. A full mutation pass there protects the main branch against incremental-report drift and missed environment changes.
 decision: |-
   The local baseline quality gate will use incremental mutation testing:
 

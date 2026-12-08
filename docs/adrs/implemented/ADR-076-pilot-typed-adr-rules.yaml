@@ -17,7 +17,7 @@ decision: |-
 
   A mutation proposal may include `gateTermReplacements` to preview a change in the scope of an existing npm command while its published definition remains in force. Implementation promotes the new term into the quality-gate glossary and retains the old definition as retired. [Draft example and promotion steps](../../../specs/adr-rules/spec.md#reviewing-a-proposal)
 
-  Author the rule and glossary schemas directly in JSON Schema Draft 7. Promote Ajv 8.20.0 from the existing lockfile to a direct development dependency so the CLI can validate the same schema files that editors and other tools consume. [Ajv validation guide](https://ajv.js.org/guide/getting-started.html)
+  Author the rule and glossary schemas directly in JSON Schema Draft 7. Make Ajv 8.20.0 a direct development dependency. The lockfile already includes it. The CLI can then validate the same schema files as editors and other tools. [Ajv validation guide](https://ajv.js.org/guide/getting-started.html)
 consequences: |-
   A contributor can retrieve both current answers and trace each change to its decision. Changing a typed rule requires a valid successor and an index refresh. The glossary retains the retired `all-changes-local-gate` alongside its active successor, `baseline-local-gate`. Text queries show each gate's scope with its command so a reader can distinguish the two uses of `npm run quality:gate`.
 
@@ -28,4 +28,4 @@ alternatives: |-
   - A hand-maintained table of current rules would duplicate the decision history and leave another place for a stale summary.
   - Inferring current rules from ADR status and date would lose partial amendments and treat legacy status labels as implementation state.
   - A repository-wide metadata migration would require classifying unrelated historical decisions before this rule can demonstrate the value of the approach.
-  - In a five-case trial, Valibot 1.5.0 and Ajv 8.20.0 agreed on a valid record, an invalid enum, a missing field, and extra fields at two nesting levels. Valibot also inferred the exact TypeScript union. Its separate `@valibot/to-json-schema` converter preserved those constraints. For this Markdown workflow, authoring the portable schema directly avoids maintaining a conversion step. [Valibot conversion guide](https://valibot.dev/guides/json-schema/)
+  - Valibot 1.5.0 and Ajv 8.20.0 agreed in all five trial cases. These covered a valid record, an invalid enum, a missing field, and extra fields at two nesting levels. Valibot also inferred the exact TypeScript union. Its separate `@valibot/to-json-schema` converter preserved those constraints. For this Markdown workflow, authoring the portable schema directly avoids maintaining a conversion step. [Valibot conversion guide](https://valibot.dev/guides/json-schema/)

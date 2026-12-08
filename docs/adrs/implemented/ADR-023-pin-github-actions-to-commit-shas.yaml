@@ -7,13 +7,13 @@ date: 2026-05-19
 amends:
   - ADR-009
 context: |-
-  GitHub Actions workflows execute third-party repository code inside CI. Version tags such as `v4` are mutable references, so a compromised action maintainer account, repository, or release process could move a tag and cause future CI runs to execute different code than the code previously reviewed.
+  GitHub Actions workflows execute third-party repository code inside CI. Version tags such as `v4` can move. A compromised maintainer account, repository, or release process could redirect a tag. Future CI runs could then execute code other than the version reviewers checked.
 
   The template uses a small number of official GitHub-owned actions, but the trust boundary is still external to this repository. The workflow should prefer immutable action references so cloned projects inherit a safer baseline.
 decision: |-
-  We will pin every GitHub Actions `uses:` reference in `.github/workflows/ci.yml` to a full commit SHA.
+  Pin every GitHub Actions `uses:` reference in `.github/workflows/ci.yml` to a full commit SHA.
 
-  The workflow may keep a trailing comment with the human-readable tag that was resolved, such as `# v4`, but the executable reference must be the commit SHA. Updating an action requires resolving and reviewing the new upstream commit, then replacing the SHA in the workflow.
+  The executable reference must be the commit SHA. A trailing comment may identify the tag it came from, such as `# v4`. Updating an action requires resolving and reviewing the new upstream commit, then replacing the SHA in the workflow.
 trigger: The user asked to check GitHub Actions usage after hearing about a supply-chain attack and requested full commit-hash pinning instead of tag-based action references.
 consequences: |-
   **Positive:**
@@ -34,8 +34,8 @@ consequences: |-
 alternatives: |-
   ### Keep major-version tags for official actions
 
-  This was rejected because official actions are still external code loaded at CI runtime, and mutable tags leave a supply-chain window open.
+  Official actions are still external code loaded at CI runtime, and mutable tags leave a supply-chain window open.
 
   ### Pin only third-party actions
 
-  This was rejected because it creates an exception future contributors can misapply. A single rule for every `uses:` reference is easier to audit.
+  It creates an exception future contributors can misapply. A single rule for every `uses:` reference is easier to audit.

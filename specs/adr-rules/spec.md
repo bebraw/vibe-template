@@ -8,7 +8,11 @@ Each architecture decision lives in one standalone YAML record. Its identity, li
 
 Start from the [proposal template](../../docs/adrs/proposed/ADR-000-template.yaml). Use `ADR-<number>-<slug>.yaml` and the same ID in the record. Set `adrSchema: 1`, a title, status, context, and decision. Accepted, implemented, and superseded records require a calendar date in `YYYY-MM-DD` format. A proposed record can omit the date. Move the file when its lifecycle changes. Superseded decisions stay in `implemented/`. IDs remain unique across all three directories.
 
-Use separate fields for the trigger, consequences, alternatives, or a preamble when they exist. Use `extraSections` for named sections specific to a decision. Markdown lists, code blocks, and links can appear in prose fields. Relative paths resolve from the record's directory. YAML source files have no Markdown section anchors.
+Start with the problem, the choice, and the reason for it. Add a `trigger`, `consequences`, `alternatives`, or `preamble` field when it adds information a future reader needs. Use `extraSections` for named sections specific to a decision. Markdown lists, code blocks, and links can appear in prose fields. Relative paths resolve from the record's directory. YAML source files have no Markdown section anchors.
+
+Write ADR prose in the explanatory style of [Simplified Technical English](https://github.com/danyuchn/asd-ste100-skill). Name who acts. State one main idea per sentence. Put a condition next to the action it limits. Use the same project term for the same concept.
+
+When editing a historical record, compare the result with the original. Preserve its decision, rationale, alternatives, exceptions, and evidence. Keep historical names, commands, measurements, links, and distinctions such as “may” versus “must.” Keep a longer sentence if splitting it would change the scope.
 
 The optional `amends`, `amendedBy`, `supersedes`, `supersededBy`, `partiallySupersedes`, and `partiallySupersededBy` fields contain ADR IDs. The validator checks each target exists and differs from the source. Record each direction explicitly when warranted. Keep the specific clauses affected in the prose. A partial replacement retains the applicable lifecycle status. An incoming relationship can exist without its inverse.
 

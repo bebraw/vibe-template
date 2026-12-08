@@ -5,7 +5,7 @@ status: implemented
 recordedStatus: accepted
 date: 2026-03-28
 context: |-
-  `vibe-template` already treats ADRs as the durable record for architectural intent, but completed feature work can still leave important behavior implicit if the relevant feature spec is missing or stale. That creates the same long-term problem at the feature level that missing ADRs create at the architectural level: later work has to infer expected behavior from code and recent memory instead of from committed documentation.
+  `vibe-template` uses ADRs to preserve architectural intent. When a feature spec is missing or stale, completed work can still leave important behavior undocumented. Missing specs cause the same problem for features as missing ADRs cause for architecture. Contributors must infer expected behavior from code and memory.
 
   The repo also had tests in the baseline quality gate, but not a coverage requirement. That allows changes to satisfy the process by adding a small number of tests while leaving critical paths in `src/` under-exercised. For a template intended to codify good delivery habits, that baseline is too weak.
 
@@ -14,14 +14,14 @@ context: |-
   - completed feature work should leave an explicit feature spec
   - completed `src/` code should be held to high automated unit coverage
 decision: |-
-  We will treat feature specs as part of done work.
+  Treat feature specs as part of done work.
 
-  Whenever a change introduces or changes feature behavior, workflows, contracts, or regression guardrails, the same change set must create `specs/{feature-domain}/spec.md` or update the existing relevant spec.
+  When a change introduces or alters feature behavior, workflows, contracts, or regression guardrails, it must include the relevant spec update. Create `specs/{feature-domain}/spec.md` if it does not exist.
 
-  We will also add a unit coverage gate for `src/` code. If `src/` contains source files, the baseline quality gate must require automated unit coverage with high thresholds before the change is considered ready.
+  Add a unit coverage gate for `src/` code. If `src/` contains source files, the baseline quality gate must require automated unit coverage with high thresholds before the change is considered ready.
 
   The empty-template case remains lightweight: if no `src/` code exists yet, the coverage gate may pass without forcing placeholder tests.
-trigger: The repo already had a spec baseline and a test runner, but neither one made it explicit that finished feature work must leave an updated spec or that test quality should be measured by coverage rather than mere execution. This ADR closes both gaps.
+trigger: The repo had a spec baseline and a test runner. Neither made two expectations clear. Finished features must have an up-to-date spec. Test quality should reflect coverage, not just whether the tests ran. This ADR closes both gaps.
 consequences: |-
   **Positive:**
 
@@ -41,8 +41,8 @@ consequences: |-
 alternatives: |-
   ### Keep specs optional and rely on contributor discipline
 
-  This was rejected because the repo already showed that "update the spec when behavior changes" is too easy to treat as guidance instead of done-work criteria.
+  The repo already showed that "update the spec when behavior changes" is too easy to treat as guidance instead of done-work criteria.
 
   ### Require tests to run but do not enforce coverage
 
-  This was rejected because execution alone does not show whether critical code paths are exercised. High coverage is not sufficient for correctness, but it is a better baseline than unmeasured tests.
+  Execution alone does not show whether critical code paths are exercised. High coverage is not sufficient for correctness, but it is a better baseline than unmeasured tests.

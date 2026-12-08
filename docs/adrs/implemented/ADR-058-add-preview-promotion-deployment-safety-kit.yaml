@@ -6,13 +6,13 @@ date: 2026-09-04
 context: |-
   The template's `npm run deploy` maps directly to `wrangler deploy`, which uploads a version and immediately sends it all traffic. That is unsuitable for a presentation workflow where a background agent should prepare a candidate while the projected application stays on its last-known-good version.
 
-  Cloudflare separates `versions upload` from `versions deploy` and can attach version-specific and aliased preview URLs to undeployed versions. Those previews have important limits: they are public unless protected, do not expose Workers logs, are not generated for Workers with Durable Objects (including Containers and Sandbox), and do not constitute isolated production data bindings.
+  Cloudflare separates `versions upload` from `versions deploy` and can attach version-specific and aliased preview URLs to undeployed versions. Preview URLs are public unless protected. They do not expose Workers logs or isolate production data bindings. Cloudflare does not generate them for Workers with Durable Objects, including Containers and Sandbox.
 decision: |-
-  Add an optional `deployment-safety` capability kit. When applied, the stable `deploy` script aliases preview upload rather than direct traffic mutation. The copyable wrapper invokes the pinned Wrangler binary to upload a strict undeployed version with a stable preview alias, report current deployment status as JSON, promote one explicit version ID to 100%, or roll back to one explicit version ID.
+  Add an optional `deployment-safety` capability kit. When applied, the stable `deploy` script aliases preview upload rather than direct traffic mutation. The copyable wrapper uses the pinned Wrangler binary. It can upload a strict undeployed version with a stable preview alias or report current deployment status as JSON. It can also promote one explicit version ID to 100% or roll back to one explicit version ID.
 
   Require an application-owned review runbook to record the candidate ID and URLs, prior active version, smoke result, promotion result, and rollback target. Emit structured start/finish logs that identify whether an operation mutates traffic without logging secrets or environment contents.
 
-  Reject this version-preview workflow for Workers with Durable Objects, Containers, or Sandbox. Those projects require a separate Wrangler environment/Worker and isolated bindings; this generic kit does not invent that application-specific topology. Document that rollback changes code traffic immediately but does not restore connected resources or cross Durable Object lifecycle changes safely.
+  Reject this version-preview workflow for Workers with Durable Objects, Containers, or Sandbox. Those projects require a separate Wrangler environment/Worker and isolated bindings. This generic kit does not invent that application-specific topology. Document that rollback changes code traffic immediately but does not restore connected resources or cross Durable Object lifecycle changes safely.
 consequences: |-
   **Positive:**
 
@@ -40,4 +40,4 @@ alternatives: |-
 
   ### Use Gradual Deployments
 
-  Traffic splitting is useful for measured production rollouts, but it introduces version skew and does not keep a live presentation wholly on its known-good version during review.
+  Traffic splitting helps with measured production rollouts. It introduces version skew, so some presentation traffic could leave the known-good version during review.
