@@ -5,7 +5,7 @@ Use this recipe only after the user approves adding a browser gate.
 ## Package Changes
 
 ```bash
-npm install --save-dev --save-exact @playwright/test@1.65.1
+npm install --save-dev --save-exact @playwright/test@1.66.0
 ```
 
 Add or merge:

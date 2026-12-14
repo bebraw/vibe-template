@@ -5,7 +5,7 @@ Apply this recipe when the target repo uses npm.
 ## Package Changes
 
 ```bash
-npm install --save-dev --save-exact @playwright/test@1.65.1
+npm install --save-dev --save-exact @playwright/test@1.66.0
 ```
 
 Add or merge:

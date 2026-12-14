@@ -5,11 +5,11 @@
   "dependencies": {
     "dev": {
       "@vitest/coverage-v8": "5.1.2",
-      "prettier": "3.10.1",
+      "prettier": "3.10.3",
       "vitest": "5.1.2"
     },
     "optionalDev": {
-      "@playwright/test": "1.65.1"
+      "@playwright/test": "1.66.0"
     }
   },
   "scripts": {

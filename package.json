@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "npm@11.21.3",
   "engines": {
-    "node": "24.22.3",
+    "node": "24.24.0",
     "npm": ">=11 <12"
   },
   "devEngines": {
@@ -49,7 +49,7 @@
     "test:coverage": "node ./scripts/run-coverage-gate.mjs",
     "test:tooling": "node --test scripts/*.test.mjs",
     "typecheck": "node ./node_modules/typescript-7/bin/tsc --noEmit",
-    "web:guidance": "cd \"$INIT_CWD\" && DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.2",
+    "web:guidance": "cd \"$INIT_CWD\" && DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.4",
     "worker:client-guard": "node ./scripts/assert-no-worker-client-scripts.mjs",
     "worker:node-import-guard": "node ./scripts/assert-no-worker-node-imports.mjs"
   },
@@ -59,28 +59,28 @@
     }
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.0",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/typescript-checker": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@tailwindcss/cli": "4.3.5",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@vitest/coverage-v8": "5.1.2",
     "ajv": "8.20.0",
     "chrome-launcher": "1.2.3",
     "dtu-github-actions": "file:vendor/dtu-github-actions/dtu-github-actions-0.18.1-no-zod.tgz",
-    "fallow": "3.48.0",
-    "lighthouse": "13.6.0",
-    "oxlint": "1.95.0",
-    "oxmutate": "2.19.1",
-    "pnpm": "12.25.0",
-    "prettier": "3.10.1",
+    "fallow": "3.58.0",
+    "lighthouse": "13.8.0",
+    "oxlint": "1.97.0",
+    "oxmutate": "2.19.6",
+    "pnpm": "12.29.0",
+    "prettier": "3.10.3",
     "run-local-ci": "0.18.1",
     "tailwindcss": "4.3.5",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-7": "npm:typescript@7.0.2",
     "vitest": "5.1.2",
-    "wrangler": "4.168.0",
+    "wrangler": "4.173.1",
     "yaml": "2.9.1"
   }
 }

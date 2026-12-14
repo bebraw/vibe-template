@@ -1,0 +1,309 @@
+diff --git a/.capabilities/browser-static-assets/manifest.json b/.capabilities/browser-static-assets/manifest.json
+index d9fe9b9..da99e8e 100644
+--- a/.capabilities/browser-static-assets/manifest.json
++++ b/.capabilities/browser-static-assets/manifest.json
+@@ -3,7 +3,7 @@
+   "description": "Add a typed native browser-module build and a Cloudflare Workers static-assets path.",
+   "dependencies": {
+     "dev": {
+-      "@playwright/test": "1.65.1",
++      "@playwright/test": "1.66.0",
+       "typescript": "npm:@typescript/typescript6@6.0.2",
+       "typescript-7": "npm:typescript@7.0.2"
+     }
+diff --git a/.capabilities/browser-static-assets/recipes/npm.md b/.capabilities/browser-static-assets/recipes/npm.md
+index f2d523e..ba6ca63 100644
+--- a/.capabilities/browser-static-assets/recipes/npm.md
++++ b/.capabilities/browser-static-assets/recipes/npm.md
+@@ -5,7 +5,7 @@ This kit uses the target's TypeScript and Playwright toolchain. Reconcile existi
+ If either tool is absent, install the exact versions after approval:
+ 
+ ```bash
+-npm install --save-dev --save-exact typescript@npm:@typescript/typescript6@6.0.2 typescript-7@npm:typescript@7.0.2 @playwright/test@1.65.1
++npm install --save-dev --save-exact typescript@npm:@typescript/typescript6@6.0.2 typescript-7@npm:typescript@7.0.2 @playwright/test@1.66.0
+ ```
+ 
+ ## Package Scripts
+diff --git a/.capabilities/lighthouse-performance/manifest.json b/.capabilities/lighthouse-performance/manifest.json
+index b8c65d7..62560d6 100644
+--- a/.capabilities/lighthouse-performance/manifest.json
++++ b/.capabilities/lighthouse-performance/manifest.json
+@@ -3,9 +3,9 @@
+   "description": "Add local Lighthouse web-quality reports and configurable category budgets.",
+   "dependencies": {
+     "dev": {
+-      "@playwright/test": "1.65.1",
++      "@playwright/test": "1.66.0",
+       "chrome-launcher": "1.2.3",
+-      "lighthouse": "13.6.0"
++      "lighthouse": "13.8.0"
+     }
+   },
+   "scripts": {
+diff --git a/.capabilities/lighthouse-performance/recipes/npm.md b/.capabilities/lighthouse-performance/recipes/npm.md
+index 8ab572f..59d6da6 100644
+--- a/.capabilities/lighthouse-performance/recipes/npm.md
++++ b/.capabilities/lighthouse-performance/recipes/npm.md
+@@ -5,7 +5,7 @@ Apply this recipe when the target repo uses npm.
+ ## Package Changes
+ 
+ ```bash
+-npm install --save-dev --save-exact @playwright/test@1.65.1 chrome-launcher@1.2.3 lighthouse@13.6.0
++npm install --save-dev --save-exact @playwright/test@1.66.0 chrome-launcher@1.2.3 lighthouse@13.8.0
+ ```
+ 
+ Add or merge:
+diff --git a/.capabilities/mutation-testing/manifest.json b/.capabilities/mutation-testing/manifest.json
+index aed1981..405e3d2 100644
+--- a/.capabilities/mutation-testing/manifest.json
++++ b/.capabilities/mutation-testing/manifest.json
+@@ -9,7 +9,7 @@
+       "@stryker-mutator/vitest-runner": "10.1.1"
+     },
+     "optionalDev": {
+-      "oxmutate": "2.19.1"
++      "oxmutate": "2.19.6"
+     }
+   },
+   "scripts": {
+diff --git a/.capabilities/mutation-testing/recipes/npm.md b/.capabilities/mutation-testing/recipes/npm.md
+index 057350f..1a3af51 100644
+--- a/.capabilities/mutation-testing/recipes/npm.md
++++ b/.capabilities/mutation-testing/recipes/npm.md
+@@ -35,7 +35,7 @@ If the target repo wants explicit local mutation feedback, add a deep gate witho
+ 
+ Adapt the quality-gate command to the target repo's existing browser or integration checks.
+ 
+-For faster local feedback, install `oxmutate@2.19.1` as an exact development dependency, copy `files/scripts/run-mutation-feedback.mjs` to `scripts/run-mutation-feedback.mjs` and add the optional `mutation:feedback` script from the manifest. From a Git working tree, it runs the current tracked and nonignored untracked files in a temporary directory using the installed dependencies. This keeps oxmutate’s rollback away from concurrent edits. Stryker owns the CI score because it rejects type-invalid mutants before running tests.
++For faster local feedback, install `oxmutate@2.19.6` as an exact development dependency, copy `files/scripts/run-mutation-feedback.mjs` to `scripts/run-mutation-feedback.mjs` and add the optional `mutation:feedback` script from the manifest. From a Git working tree, it runs the current tracked and nonignored untracked files in a temporary directory using the installed dependencies. This keeps oxmutate’s rollback away from concurrent edits. Stryker owns the CI score because it rejects type-invalid mutants before running tests.
+ 
+ ## Files
+ 
+diff --git a/.capabilities/progressive-interaction/manifest.json b/.capabilities/progressive-interaction/manifest.json
+index 6db156a..a84cb14 100644
+--- a/.capabilities/progressive-interaction/manifest.json
++++ b/.capabilities/progressive-interaction/manifest.json
+@@ -3,7 +3,7 @@
+   "description": "Enhance conventional HTML forms with background submission and declared fragment replacement.",
+   "dependencies": {
+     "dev": {
+-      "@playwright/test": "1.65.1",
++      "@playwright/test": "1.66.0",
+       "typescript": "npm:@typescript/typescript6@6.0.2"
+     }
+   },
+diff --git a/.capabilities/progressive-interaction/recipes/npm.md b/.capabilities/progressive-interaction/recipes/npm.md
+index b11a549..ffc0848 100644
+--- a/.capabilities/progressive-interaction/recipes/npm.md
++++ b/.capabilities/progressive-interaction/recipes/npm.md
+@@ -7,7 +7,7 @@ Use the target repo's existing client build and static-asset serving path. This
+ If the target does not already use the test dependencies and the user approves adding them:
+ 
+ ```bash
+-npm install --save-dev --save-exact @playwright/test@1.65.1 typescript@npm:@typescript/typescript6@6.0.2
++npm install --save-dev --save-exact @playwright/test@1.66.0 typescript@npm:@typescript/typescript6@6.0.2
+ ```
+ 
+ If Playwright or TypeScript is already pinned, adapt the test to compatible versions rather than installing second copies.
+diff --git a/.capabilities/quality-gate/manifest.json b/.capabilities/quality-gate/manifest.json
+index dc7f876..7cbb238 100644
+--- a/.capabilities/quality-gate/manifest.json
++++ b/.capabilities/quality-gate/manifest.json
+@@ -5,11 +5,11 @@
+   "dependencies": {
+     "dev": {
+       "@vitest/coverage-v8": "5.1.2",
+-      "prettier": "3.10.1",
++      "prettier": "3.10.3",
+       "vitest": "5.1.2"
+     },
+     "optionalDev": {
+-      "@playwright/test": "1.65.1"
++      "@playwright/test": "1.66.0"
+     }
+   },
+   "scripts": {
+diff --git a/.capabilities/quality-gate/recipes/npm.md b/.capabilities/quality-gate/recipes/npm.md
+index e347f91..4590704 100644
+--- a/.capabilities/quality-gate/recipes/npm.md
++++ b/.capabilities/quality-gate/recipes/npm.md
+@@ -9,7 +9,7 @@ Apply `.capabilities/typescript-setup/` first unless the target repo already has
+ Add the fast-gate dependencies:
+ 
+ ```bash
+-npm install --save-dev --save-exact prettier@3.10.1 vitest@5.1.2 @vitest/coverage-v8@5.1.2
++npm install --save-dev --save-exact prettier@3.10.3 vitest@5.1.2 @vitest/coverage-v8@5.1.2
+ ```
+ 
+ Add or merge these scripts:
+diff --git a/.capabilities/quality-gate/recipes/playwright.md b/.capabilities/quality-gate/recipes/playwright.md
+index 7cfe9ab..ad1292e 100644
+--- a/.capabilities/quality-gate/recipes/playwright.md
++++ b/.capabilities/quality-gate/recipes/playwright.md
+@@ -5,7 +5,7 @@ Use this recipe only after the user approves adding a browser gate.
+ ## Package Changes
+ 
+ ```bash
+-npm install --save-dev --save-exact @playwright/test@1.65.1
++npm install --save-dev --save-exact @playwright/test@1.66.0
+ ```
+ 
+ Add or merge:
+diff --git a/.capabilities/readme-screenshot/manifest.json b/.capabilities/readme-screenshot/manifest.json
+index 1b54ee2..e45cbd2 100644
+--- a/.capabilities/readme-screenshot/manifest.json
++++ b/.capabilities/readme-screenshot/manifest.json
+@@ -3,7 +3,7 @@
+   "description": "Add local-only Playwright screenshot capture for README images.",
+   "dependencies": {
+     "dev": {
+-      "@playwright/test": "1.65.1"
++      "@playwright/test": "1.66.0"
+     }
+   },
+   "scripts": {
+diff --git a/.capabilities/readme-screenshot/recipes/npm.md b/.capabilities/readme-screenshot/recipes/npm.md
+index 0d471c4..da93b1e 100644
+--- a/.capabilities/readme-screenshot/recipes/npm.md
++++ b/.capabilities/readme-screenshot/recipes/npm.md
+@@ -5,7 +5,7 @@ Apply this recipe when the target repo uses npm.
+ ## Package Changes
+ 
+ ```bash
+-npm install --save-dev --save-exact @playwright/test@1.65.1
++npm install --save-dev --save-exact @playwright/test@1.66.0
+ ```
+ 
+ Add or merge:
+diff --git a/.capabilities/room-state/manifest.json b/.capabilities/room-state/manifest.json
+index 620de3f..1b5b900 100644
+--- a/.capabilities/room-state/manifest.json
++++ b/.capabilities/room-state/manifest.json
+@@ -3,7 +3,7 @@
+   "description": "Add one SQLite-backed Durable Object per room with predefined, replaceable anonymous voting.",
+   "dependencies": {
+     "dev": {
+-      "@cloudflare/vitest-plugin": "1.9.2",
++      "@cloudflare/vitest-plugin": "1.11.3",
+       "@vitest/coverage-istanbul": "5.1.2",
+       "vitest": "5.1.2"
+     },
+diff --git a/.capabilities/room-state/recipes/npm.md b/.capabilities/room-state/recipes/npm.md
+index 6b7a050..d93df70 100644
+--- a/.capabilities/room-state/recipes/npm.md
++++ b/.capabilities/room-state/recipes/npm.md
+@@ -8,7 +8,7 @@ Install exact versions compatible with the kit snapshot:
+ 
+ ```bash
+ npm uninstall @cloudflare/vitest-pool-workers @vitest/coverage-v8
+-npm install --save-dev --save-exact @cloudflare/vitest-plugin@1.9.2 @vitest/coverage-istanbul@5.1.2 vitest@5.1.2
++npm install --save-dev --save-exact @cloudflare/vitest-plugin@1.11.3 @vitest/coverage-istanbul@5.1.2 vitest@5.1.2
+ ```
+ 
+ If the target already uses Vitest, reconcile its pinned version with the plugin's peer dependency instead of installing a second test stack. When the target collects Worker-runtime coverage, set `test.coverage.provider` to `"istanbul"`; native V8 coverage is not supported in the Workers runtime. Preserve its existing include, exclude, reporter, and threshold settings.
+diff --git a/.capabilities/typescript-setup/manifest.json b/.capabilities/typescript-setup/manifest.json
+index f51d749..dc7d768 100644
+--- a/.capabilities/typescript-setup/manifest.json
++++ b/.capabilities/typescript-setup/manifest.json
+@@ -3,7 +3,7 @@
+   "description": "Add strict no-emit TypeScript checking for npm projects.",
+   "dependencies": {
+     "dev": {
+-      "@types/node": "24.19.4",
++      "@types/node": "24.19.5",
+       "typescript": "npm:@typescript/typescript6@6.0.2",
+       "typescript-7": "npm:typescript@7.0.2"
+     }
+diff --git a/.capabilities/typescript-setup/recipes/npm.md b/.capabilities/typescript-setup/recipes/npm.md
+index 6bbe590..e899571 100644
+--- a/.capabilities/typescript-setup/recipes/npm.md
++++ b/.capabilities/typescript-setup/recipes/npm.md
+@@ -7,7 +7,7 @@ Apply this recipe when the target repo uses npm.
+ Add the TypeScript dependencies:
+ 
+ ```bash
+-npm install --save-dev --save-exact @types/node@24.19.4 typescript@npm:@typescript/typescript6@6.0.2 typescript-7@npm:typescript@7.0.2
++npm install --save-dev --save-exact @types/node@24.19.5 typescript@npm:@typescript/typescript6@6.0.2 typescript-7@npm:typescript@7.0.2
+ ```
+ 
+ This keeps the TypeScript 6 compatibility package under the canonical
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 1558058..751883b 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -60,7 +60,7 @@ jobs:
+   quality-browser:
+     runs-on: ubuntu-latest
+     container:
+-      image: mcr.microsoft.com/playwright:v1.65.1-noble
++      image: mcr.microsoft.com/playwright:v1.66.0-noble
+       options: --ipc=host
+     steps:
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+diff --git a/.nvmrc b/.nvmrc
+index 22fbfc0..8aeb60d 100644
+--- a/.nvmrc
++++ b/.nvmrc
+@@ -1 +1 @@
+-v24.22.3
++v24.24.0
+diff --git a/package.json b/package.json
+index 0930114..61ff4c2 100644
+--- a/package.json
++++ b/package.json
+@@ -4,7 +4,7 @@
+   "type": "module",
+   "packageManager": "npm@11.21.3",
+   "engines": {
+-    "node": "24.22.3",
++    "node": "24.24.0",
+     "npm": ">=11 <12"
+   },
+   "devEngines": {
+@@ -49,7 +49,7 @@
+     "test:coverage": "node ./scripts/run-coverage-gate.mjs",
+     "test:tooling": "node --test scripts/*.test.mjs",
+     "typecheck": "node ./node_modules/typescript-7/bin/tsc --noEmit",
+-    "web:guidance": "cd \"$INIT_CWD\" && DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.2",
++    "web:guidance": "cd \"$INIT_CWD\" && DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.4",
+     "worker:client-guard": "node ./scripts/assert-no-worker-client-scripts.mjs",
+     "worker:node-import-guard": "node ./scripts/assert-no-worker-node-imports.mjs"
+   },
+@@ -59,28 +59,28 @@
+     }
+   },
+   "devDependencies": {
+-    "@playwright/test": "1.65.1",
++    "@playwright/test": "1.66.0",
+     "@stryker-mutator/core": "10.1.1",
+     "@stryker-mutator/typescript-checker": "10.1.1",
+     "@stryker-mutator/vitest-runner": "10.1.1",
+     "@tailwindcss/cli": "4.3.5",
+-    "@types/node": "24.19.4",
++    "@types/node": "24.19.5",
+     "@vitest/coverage-v8": "5.1.2",
+     "ajv": "8.20.0",
+     "chrome-launcher": "1.2.3",
+     "dtu-github-actions": "file:vendor/dtu-github-actions/dtu-github-actions-0.18.1-no-zod.tgz",
+-    "fallow": "3.48.0",
+-    "lighthouse": "13.6.0",
+-    "oxlint": "1.95.0",
+-    "oxmutate": "2.19.1",
+-    "pnpm": "12.25.0",
+-    "prettier": "3.10.1",
++    "fallow": "3.58.0",
++    "lighthouse": "13.8.0",
++    "oxlint": "1.97.0",
++    "oxmutate": "2.19.6",
++    "pnpm": "12.29.0",
++    "prettier": "3.10.3",
+     "run-local-ci": "0.18.1",
+     "tailwindcss": "4.3.5",
+     "typescript": "npm:@typescript/typescript6@6.0.2",
+     "typescript-7": "npm:typescript@7.0.2",
+     "vitest": "5.1.2",
+-    "wrangler": "4.168.0",
++    "wrangler": "4.173.1",
+     "yaml": "2.9.1"
+   }
+ }

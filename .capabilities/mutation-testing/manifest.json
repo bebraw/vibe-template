@@ -9,7 +9,7 @@
       "@stryker-mutator/vitest-runner": "10.1.1"
     },
     "optionalDev": {
-      "oxmutate": "2.19.1"
+      "oxmutate": "2.19.6"
     }
   },
   "scripts": {

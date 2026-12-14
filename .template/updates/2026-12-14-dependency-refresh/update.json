@@ -1,0 +1,22 @@
+{
+  "id": "2026-12-14-dependency-refresh",
+  "title": "Refresh Node 24, browser tooling and development dependencies",
+  "status": "implemented",
+  "risk": "medium",
+  "adrs": [
+    "docs/adrs/implemented/ADR-068-verify-browser-screenshot-tracing.yaml",
+    "docs/adrs/implemented/ADR-072-adopt-modern-web-guidance-v1.yaml",
+    "docs/adrs/implemented/ADR-074-vendor-dtu-without-zod.yaml"
+  ],
+  "touches": [
+    "package.json",
+    "package-lock.json",
+    ".nvmrc",
+    ".github/workflows/ci.yml",
+    ".capabilities/",
+    "docs/development.md",
+    "specs/quality-gate/spec.md",
+    "specs/agent-skills/spec.md"
+  ],
+  "checks": ["npm audit", "npm run quality:gate", "npm run ci:local", "npm run diagnostics:codebase", "npm run lighthouse"]
+}

@@ -9,7 +9,7 @@ Apply `.capabilities/typescript-setup/` first unless the target repo already has
 Add the fast-gate dependencies:
 
 ```bash
-npm install --save-dev --save-exact prettier@3.10.1 vitest@5.1.2 @vitest/coverage-v8@5.1.2
+npm install --save-dev --save-exact prettier@3.10.3 vitest@5.1.2 @vitest/coverage-v8@5.1.2
 ```
 
 Add or merge these scripts:
