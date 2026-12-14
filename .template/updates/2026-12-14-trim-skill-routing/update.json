@@ -1,0 +1,9 @@
+{
+  "id": "2026-12-14-trim-skill-routing",
+  "title": "Retire five generic skill entrypoints",
+  "status": "implemented",
+  "risk": "low",
+  "adrs": ["docs/adrs/implemented/ADR-085-retire-generic-skills.yaml"],
+  "touches": ["AGENTS.md", "README.md", ".codex/skills/", ".capabilities/"],
+  "checks": ["npm run skill:validate -- --repo", "npm run quality:gate"]
+}

@@ -24,7 +24,7 @@ Browser-facing implementation needs current web-platform and compatibility guida
 - **Composition roots:** `AGENTS.md` for model routing and `README.md` for user discovery
 - **Skill contracts:** each canonical `SKILL.md` plus optional `agents/openai.yaml`
 - **Starter visual guidance:** `frontend-design` owns both substantial UI work and changes that continue the starter's existing style. It points to the live stylesheet, Worker view, [starter UI contract](../stub-worker/spec.md), and [README screenshot contract](../readme-docs/spec.md).
-- **Engineering skill provenance:** `correctness-review` retains `cniska/skills` revision `7d79c7754f2b9d656f7db7b9ecefcb7532b6d256`; `test-review` and `debug` selectively adapt revision `2c83858f1d801369355a761ce3ba9b492f5c642f`, as recorded in [ADR-073](../../docs/adrs/implemented/ADR-073-refresh-review-and-debug-guidance.yaml)
+- **Engineering skill provenance:** `test-review` adapts `cniska/skills` revision `2c83858f1d801369355a761ce3ba9b492f5c642f` under the MIT license. [ADR-085](../../docs/adrs/implemented/ADR-085-retire-generic-skills.yaml) records the current scope.
 - **Agent capability baseline:** repository navigation, tool use, and engineering judgment; [ADR-066](../../docs/adrs/implemented/ADR-066-scope-agent-guidance-to-the-task.yaml) owns contextual reading and authorization policy
 - **Instruction budget:** concise descriptions and entrypoints; version-sensitive manuals stay in current primary documentation rather than the prompt
 - **Dependency direction:** routing and distribution surfaces point to canonical skills; canonical skills do not depend on their copies
@@ -97,6 +97,7 @@ Browser-facing implementation needs current web-platform and compatibility guida
 - [ ] Both skills reuse the existing spec, ADR, test, and quality-gate conventions without companion setup.
 - [ ] The README groups every project-local skill by job and gives each a concise, user-facing purpose.
 - [ ] Skill descriptions remain discriminating and normally fit within 30 words; entrypoints contain only decision-changing guidance.
+- [ ] Users can request brainstorming, general review, correctness review, security review, and debugging directly. `AGENTS.md` requires severity, location, trigger, impact, and fix for findings. Security reviews distinguish exposure from optional hardening.
 - [ ] Requests to simplify code use ordinary editing and verification within the requested scope. Users can request the starter's visual conventions through `frontend-design`, including when updating its screenshot.
 - [ ] Test review identifies unexplained weakened checks, negative tests rejected by the wrong guard, and tests coupled to real user state or services; findings name the protection lost or concrete regression.
 - [ ] Debugging checks the declared runtime/toolchain before attributing a failure to source, and verifies an appropriate test, lint rule, or configuration guard against the original failure.
@@ -140,7 +141,7 @@ Browser-facing implementation needs current web-platform and compatibility guida
 - **Cloudflare starter:** when pruning skills, retain the Worker best-practices and Wrangler skills in the canonical and GitHub roots while the project still ships the Worker starter.
 - **Pruned bundles:** confirm unused Cloudflare product skills, `sandbox-sdk`, and communication-style suites are absent from repository skill roots
 - **Instruction size:** inspect `wc -w $(rg --files .codex/skills -g SKILL.md)` and review any entrypoint whose growth is not justified by a fragile workflow or safety boundary
-- **Engineering skill refresh:** validate `test-review` and `debug`, and retain `correctness-review`'s distinct source revision and licenses
+- **Engineering skill refresh:** validate `test-review` and retain its source revision and license in both copies.
 - **Wrangler secret guidance:** validate `wrangler` and verify immediate-versus-staged behavior against current Cloudflare secrets documentation without changing account state
 - **Documentation check:** `npm run format:check`
 - **Wayfinder structure:** confirm the skill has valid `name` and `description` frontmatter plus valid `agents/openai.yaml`; run `npm run skill:validate -- .codex/skills/wayfinder` for `SKILL.md` and review UI metadata separately

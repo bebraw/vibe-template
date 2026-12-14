@@ -14,7 +14,7 @@ Capability kits are reviewable partial-upgrade guides for applying one template 
 | [`readme-screenshot`](./readme-screenshot/README.md)                   | Add local-only README screenshot capture through Playwright.       |
 | [`lighthouse-performance`](./lighthouse-performance/README.md)         | Add local Lighthouse web-quality reports and category budgets.     |
 | [`website-baseline`](./website-baseline/README.md)                     | Add an applicability-aware website quality checklist.              |
-| [`engineering-quality-skills`](./engineering-quality-skills/README.md) | Add focused correctness review, test review, and debugging skills. |
+| [`engineering-quality-skills`](./engineering-quality-skills/README.md) | Add focused test review for coverage gaps and weakened checks.     |
 | [`security-audit`](./security-audit/README.md)                         | Add an opt-in, independently verified security audit workflow.     |
 | [`workers-ai`](./workers-ai/README.md)                                 | Add typed, validated Workers AI structured-output calls.           |
 | [`room-state`](./room-state/README.md)                                 | Add one Durable Object per room for replaceable voting.            |
@@ -51,7 +51,7 @@ First, inspect the target repo for:
 - existing GitHub Actions workflows
 - existing local quality/test scripts
 - existing mutation testing setup or assertion-strength checks
-- existing coding-agent skills for correctness review, test review, or debugging
+- existing coding-agent skills for test review
 - existing security-review guidance and whether the agent supports independent audit agents and an isolated execution sandbox
 - existing Git hooks or hook managers
 - app/runtime surface that might need browser, screenshot, or Lighthouse checks
@@ -98,7 +98,7 @@ Capability Pull Plan
     Include if the repo serves browser-visible HTML and lacks an owned standards-based baseline.
 
 [ ] engineering-quality-skills
-    Adds focused correctness review, test review, and systematic debugging skills without runtime dependencies.
+    Adds focused test review without runtime dependencies.
     Include if the repo uses Codex-compatible skills and lacks equivalent evidence-driven review and debugging workflows.
 
 [ ] security-audit

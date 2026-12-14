@@ -1,0 +1,15 @@
+adrSchema: 1
+id: ADR-085
+title: Retire five generic skill entrypoints
+status: implemented
+date: 2026-12-14
+context: |
+  ADR-075 kept brainstorming after one comparison. We tested five skills with GPT-6.3 Astra. Each pair of prompts contained the same three synthetic cases, with and without the skill text. The model used no tools. This was a small comparison of answers, not a test of repository execution.
+
+  Both versions chose lightweight designs, identified the same defects and security risks, and accepted the benign examples. The skills made failure sequences, trust boundaries, and checks before and after a fix more explicit.
+decision: |
+  Retire `brainstorming`, `review`, `correctness-review`, `security`, and `debug`. Users can request these tasks directly. Keep the evidence and verification requirements in `AGENTS.md`. Keep `test-review` for checks such as negative tests that pass at the wrong guard.
+
+  This replaces the brainstorming choice in ADR-075 and the distribution of `correctness-review` and `debug` in ADR-073. The [engineering quality kit](../../../.capabilities/engineering-quality-skills/README.md) now ships only `test-review` and its license.
+consequences: |
+  The catalog has 12 entries instead of 17. Downstream projects can keep customized workflows. They must replace references to retired names before removing local copies.

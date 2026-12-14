@@ -77,11 +77,6 @@ Ask only when the action is not already authorized in the conversation. Existing
 - Keep repository architecture, specs, source conventions, and tests authoritative over retrieved examples.
 - Target Baseline Widely available for core behavior. Use newer features as progressive enhancements unless the project explicitly documents a narrower browser target, and do not treat Chromium-only checks as proof of cross-browser compatibility.
 
-## Brainstorming
-
-- Use the project-local [`brainstorming`](./.codex/skills/brainstorming/SKILL.md) skill when the user is exploring options, shaping a feature, or comparing approaches before implementation.
-- Treat the skill as guidance for producing concrete, lightweight options that can turn cleanly into specs, ADRs, or code.
-
 ## Implementation Context
 
 - Use `README.md` for context discovery when needed, then read the feature spec, authoritative inputs, architecture decisions, and operational docs relevant to the requested change. Routine edits do not require a whole-project documentation pass. Use documented facts instead of asking the user to repeat them.
@@ -121,24 +116,13 @@ Ask only when the action is not already authorized in the conversation. Existing
 
 ## Review
 
-- Use the project-local [`review`](./.codex/skills/review/SKILL.md) skill when the user asks for review, risk analysis, or a merge-readiness pass.
-- Treat the skill as guidance for prioritizing bugs, regressions, and quality-gate gaps over style commentary.
-
-## Focused Review
-
-- Use the project-local [`correctness-review`](./.codex/skills/correctness-review/SKILL.md) skill when the user asks whether changed logic is behaviorally correct or wants edge cases and broken contracts checked.
+- Order findings by severity. Cite the location, trigger, observable impact, and fix. Report verification gaps separately.
+- For security risks, identify the trust boundary and distinguish demonstrated exposure from optional hardening. Check starter defaults that clones inherit, including sensitive logging.
 - Use the project-local [`test-review`](./.codex/skills/test-review/SKILL.md) skill when the user asks whether changed behavior has meaningful, maintainable test coverage.
-- Treat both focused review skills as evidence-driven lenses that complement the broader `review` skill without inventing findings.
 
 ## Debugging
 
-- Use the project-local [`debug`](./.codex/skills/debug/SKILL.md) skill when tests fail, builds break, or runtime behavior differs from expectations.
-- Treat the skill as a stop-the-line workflow: reproduce, localize, reduce, fix the root cause, add a regression test, and verify end to end.
-
-## Security
-
-- Use the project-local [`security`](./.codex/skills/security/SKILL.md) skill when the user is working on auth, secrets, access control, sensitive data handling, or security hardening.
-- Treat the skill as guidance for prioritizing concrete security risks and proportionate mitigations over generic checklists.
+- Pause unrelated work, reproduce the failure, and check the declared toolchain before changing source. Fix the root cause and prove the test, lint rule, or configuration check catches the original failure and accepts the fix.
 
 ## Skill Validation
 

@@ -34,25 +34,20 @@ Open `http://127.0.0.1:8787`. For browser tests, install the pinned browser with
 
 ## Agent Skills
 
-The repository includes compact instructions under `.codex/skills/` that help capable coding agents follow project-specific conventions without repeating generic engineering guidance. Version-sensitive details come from current primary sources. You can describe the job normally and let the agent select a matching skill, or require one by name—for example, `Use $security to review this authentication change`.
+Describe the job normally or require a project workflow by name—for example, `Use $test-review to check coverage of this authentication change`. Ask directly for brainstorming, debugging, or a general, correctness, or security review.
 
 `$start-project`, `$wayfinder`, and `$to-spec` are intentionally explicit: name the skill or explicitly request its corresponding project initialization, wayfinding, or specification workflow. This keeps repository pruning, exploratory maps, and durable specifications from appearing as accidental side effects.
 
 ### From Idea to Implementation
 
 - [`$start-project`](.codex/skills/start-project/SKILL.md) — define a fresh clone's current increment, route relevant audience, inputs, constraints, and deferred direction into existing docs, and present an approval-gated initialization and pruning plan before changing files. Explicit request required.
-- [`$brainstorming`](.codex/skills/brainstorming/SKILL.md) — compare lightweight approaches and clarify trade-offs before committing to a design.
 - [`$wayfinder`](.codex/skills/wayfinder/SKILL.md) — map a large, uncertain, multi-session initiative in `docs/wayfinding/` when it is not ready for a responsible spec. Explicit request required.
 - [`$to-spec`](.codex/skills/to-spec/SKILL.md) — turn settled discussion or wayfinding results into the repository's living `specs/<feature-domain>/spec.md`. Explicit request required.
 - [`$tdd`](.codex/skills/tdd/SKILL.md) — implement observable runtime behavior through focused red-green slices when a stable test seam exists.
-- [`$debug`](.codex/skills/debug/SKILL.md) — reproduce and localize failures, fix their root cause, add a regression guard, and verify the result.
 
 ### Review and Risk
 
-- [`$review`](.codex/skills/review/SKILL.md) — perform a broad, prioritized review for bugs, regressions, and readiness gaps.
-- [`$correctness-review`](.codex/skills/correctness-review/SKILL.md) — inspect changed logic specifically for behavioral errors, edge cases, and broken contracts.
 - [`$test-review`](.codex/skills/test-review/SKILL.md) — evaluate whether tests cover meaningful behavior without becoming brittle or redundant.
-- [`$security`](.codex/skills/security/SKILL.md) — review authentication, secrets, access control, data exposure, and input-handling risks proportionately.
 - [`$architecture-review`](.codex/skills/architecture-review/SKILL.md) — decide whether a growing capability can expand safely or should consolidate its ownership and dependency boundaries first.
 
 ### Frontend and Performance
@@ -102,7 +97,7 @@ Each linked `SKILL.md` is the source of truth for boundaries and workflow detail
 
 Use `.capabilities/` when another project needs one template practice without adopting the whole starter. Each kit is a reviewable partial-upgrade guide with a README, manifest, package-manager recipe, copyable files, and validation checks.
 
-The `engineering-quality-skills` kit exposes focused correctness review, test review, and systematic debugging workflows to downstream coding agents without adding runtime dependencies.
+The `engineering-quality-skills` kit provides focused test review without runtime dependencies.
 
 The `security-audit` kit exposes a pinned Cloudflare workflow for explicit, independently verified codebase audits. It keeps focused `$security` reviews in the baseline and adds no default scan or CI step.
 

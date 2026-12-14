@@ -1,19 +1,9 @@
 {
   "name": "engineering-quality-skills",
-  "description": "Add focused correctness review, test review, and systematic debugging skills.",
+  "description": "Add focused test review for coverage gaps and weakened checks.",
   "dependencies": {},
   "scripts": {},
   "files": [
-    {
-      "source": "files/.codex/skills/correctness-review/SKILL.md",
-      "target": ".codex/skills/correctness-review/SKILL.md",
-      "mode": "copy-or-merge"
-    },
-    {
-      "source": "files/.codex/skills/correctness-review/LICENSE",
-      "target": ".codex/skills/correctness-review/LICENSE",
-      "mode": "copy"
-    },
     {
       "source": "files/.codex/skills/test-review/SKILL.md",
       "target": ".codex/skills/test-review/SKILL.md",
@@ -22,16 +12,6 @@
     {
       "source": "files/.codex/skills/test-review/LICENSE",
       "target": ".codex/skills/test-review/LICENSE",
-      "mode": "copy"
-    },
-    {
-      "source": "files/.codex/skills/debug/SKILL.md",
-      "target": ".codex/skills/debug/SKILL.md",
-      "mode": "copy-or-merge"
-    },
-    {
-      "source": "files/.codex/skills/debug/LICENSE",
-      "target": ".codex/skills/debug/LICENSE",
       "mode": "copy"
     }
   ],
@@ -43,13 +23,11 @@
   "verify": [
     "Confirm each SKILL.md has valid frontmatter and matches its directory name.",
     "Confirm every copied skill retains its LICENSE file and pinned source revision.",
-    "Review weakened-check reporting, negative-test guard reachability, fixture isolation, declared toolchains, and appropriate regression guards.",
+    "Review weakened-check reporting, negative-test guard reachability, and fixture isolation.",
     "Run the target repo's normal documentation or quality checks."
   ],
   "notes": [
-    "correctness-review retains cniska/skills revision 7d79c7754f2b9d656f7db7b9ecefcb7532b6d256.",
-    "test-review and debug selectively adapt cniska/skills revision 2c83858f1d801369355a761ce3ba9b492f5c642f.",
-    "The debug skill returns to explicit planning without depending on upstream companion skills.",
-    "Do not overwrite stronger project-local review or debugging guidance."
+    "test-review selectively adapts cniska/skills revision 2c83858f1d801369355a761ce3ba9b492f5c642f.",
+    "Do not overwrite stronger project-local review guidance."
   ]
 }

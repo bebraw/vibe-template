@@ -113,7 +113,7 @@ The template is useful both as a starter repo and as a source of specific practi
 - The pre-push quality-gate kit must keep the hook setup aligned with `.githooks/pre-push` and `scripts/setup-git-hooks.mjs`, preserving and warning about any different existing Git hook path.
 - The README screenshot kit owns its copyable screenshot script because the template baseline no longer ships that script; the Lighthouse kit must keep its script aligned with `scripts/run-lighthouse.mjs` and audit performance, accessibility, best practices, and SEO.
 - The website baseline kit must separate universal browser requirements from public-site and feature-dependent requirements, and must keep emerging agent-readiness conventions opt-in.
-- The engineering quality skills kit must keep its copyable `correctness-review`, `test-review`, and `debug` skills aligned with the project-local versions and preserve upstream MIT attribution.
+- The engineering quality skills kit must keep `test-review` aligned with its project-local source and preserve upstream MIT attribution.
 - The security audit kit must remain opt-in, preserve its pinned upstream source and MIT attribution, and require independent verification, an explicit report-output location, and the upstream execution sandbox before target-controlled execution.
 - The Workers AI kit must use generated `Env` types at the binding boundary, require runtime validation even when JSON Schema is requested, distinguish timeout/binding/validation fallbacks, reject non-positive or non-finite timeouts, and enforce its deadline even when a runner ignores `AbortSignal`. It must contain no application prompts or schemas and emit redacted start/finish events without prompts, schemas, raw output, fallback values, or exception text.
 - The Room State kit must use one SQLite-backed Durable Object per deterministic room id, accept votes only for seeded choices, replace rather than duplicate a voter's prior choice, and keep initialize/seed/reset/status behind an application-owned authorization check.
@@ -224,9 +224,9 @@ The template is useful both as a starter repo and as a source of specific practi
 
 **Scenario: Consumer adopts focused engineering workflows**
 
-- Given: another repo uses coding-agent skills and wants stronger behavioral review and debugging guidance
+- Given: another repo uses coding-agent skills and wants stronger test coverage review
 - When: the agent applies `.capabilities/engineering-quality-skills/`
-- Then: the target repo receives correctness review, test review, and debug skills with source metadata and MIT attribution, without runtime dependencies
+- Then: the target repo receives `test-review` with source metadata and MIT attribution, without runtime dependencies
 
 **Scenario: Consumer adopts a full security audit workflow**
 
