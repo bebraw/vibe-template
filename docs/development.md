@@ -80,7 +80,9 @@ The starter Worker and Room State verifier use compatibility date `2026-09-04`. 
 
 The template now ships with a minimal Worker stub in `src/worker.ts`. `npm run dev` starts it on `http://127.0.0.1:8787`, and Playwright uses `npm run e2e:server` on `http://127.0.0.1:8788` so browser tests can run without extra setup. Both commands inherit the user's normal `HOME`; it is not a Wrangler control variable. The e2e server forces Chokidar polling mode to avoid file-watcher exhaustion in macOS-hosted local runs while preserving the normal `npm run dev` developer loop. API modules live under `src/api/`, view modules live under `src/views/`, and tests are colocated under `src/`.
 
-GitHub Actions runs fast checks, browser tests and full mutation testing in separate jobs. Each uses `npm ci` and the Node version from `package.json`. The fast job also verifies repository shape and capability kits. The browser job uses the matching Playwright image. `scripts/classify-expensive-ci.mjs` skips browser and mutation work only for known non-runtime changes. Missing ranges and unknown paths run both.
+GitHub Actions runs fast checks, browser tests and full mutation testing in separate jobs. Each uses `npm ci` and the Node version from `package.json`. The fast job also verifies repository shape and capability kits. The browser job uses the matching Playwright image.
+
+In parallel with fast checks, `classify` runs `scripts/classify-expensive-ci.mjs` once with the Ubuntu runner's Node runtime. Only a successful `false` result skips the browser and mutation jobs before runner allocation. Moving a runtime file into `docs/` counts as a runtime deletion. Unknown paths, missing ranges and classification failures run both jobs. Optional workflow replay can now include full mutation testing.
 
 The starter UI now follows the same Tailwind v4 baseline shape as `thesis-journey-tracker`: Tailwind input lives in `src/tailwind-input.css`, generated CSS is written to `.generated/styles.css`, and Wrangler runs `npm run build:css` automatically before local development.
 

@@ -148,6 +148,7 @@ The template needs a verification baseline that stays strict enough for end-to-e
 - The CI workflow must cancel superseded runs for the same ref.
 - The CI workflow must run browser and mutation gates when any changed path is runtime-related or unknown, when no reliable changed-file range is available, or when classification fails.
 - The CI workflow may skip browser and mutation setup and execution only when every changed file is in the classifier's explicit non-runtime allowlist.
+- A single classification job runs independently of fast checks. Both expensive jobs use its output before starting. Unless the workflow is cancelled, a failed job or missing output must run both gates. Classify both paths of a move and include file type changes.
 - The CI workflow must read the pinned Node version from `package.json` instead of a separate version file.
 - The CI workflow must keep using npm for install and verification steps without depending on one exact npm patch release.
 - The npm release used by CI must stay inside the supported npm range declared in `package.json`.
@@ -286,6 +287,12 @@ The template needs a verification baseline that stays strict enough for end-to-e
 - Given: a changed path is not explicitly classified as non-runtime or the commit range cannot be inspected
 - When: GitHub Actions classifies the change
 - Then: browser and mutation verification run instead of risking a false skip
+
+**Scenario: A file moves into documentation**
+
+- Given: Git detects a rename from `src/example.ts` to `docs/example.ts`
+- When: CI inspects the commit range
+- Then: both expensive jobs run because the source path disappeared. A move entirely within `docs/` can skip both jobs.
 
 **Scenario: Contributor checks test assertion strength**
 

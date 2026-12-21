@@ -1,0 +1,17 @@
+adrSchema: 1
+id: ADR-087
+title: Share CI Change Classification
+status: implemented
+date: 2026-12-21
+supersedes:
+  - ADR-030
+amends:
+  - ADR-039
+context: |-
+  Each expensive job checked the same range after startup. Git could report only the destination of a rename and hide a runtime deletion. ADR-086 made local workflow replay optional.
+decision: |-
+  Run one classification job alongside fast checks. Inspect additions and deletions separately. Skip browser and mutation jobs only after successful classification of all paths as non-runtime. Respect cancellation. Remove the server restriction and the prewarm step identifier.
+consequences: |-
+  Documentation changes avoid browser container startup. Runtime changes wait for a separate runner and checkout. Optional replay can run full mutation testing. Adopters that prewarm installs must configure a step identifier as described in the Local CI kit.
+alternatives: |-
+  Keeping classification in each job avoids the extra runner but starts both jobs for documentation edits. Using the fast job output delays browser and mutation tests until all fast checks finish.

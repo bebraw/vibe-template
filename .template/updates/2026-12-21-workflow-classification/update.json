@@ -1,0 +1,16 @@
+{
+  "id": "2026-12-21-workflow-classification",
+  "title": "Share CI classification and check both sides of moves",
+  "status": "implemented",
+  "risk": "medium",
+  "adrs": ["docs/adrs/implemented/ADR-087-share-ci-classification.yaml"],
+  "touches": [
+    ".github/workflows/ci.yml",
+    "scripts/classify-expensive-ci.mjs",
+    "scripts/classify-expensive-ci.test.mjs",
+    "ARCHITECTURE.md",
+    "docs/",
+    "specs/quality-gate/spec.md"
+  ],
+  "checks": ["node --test scripts/classify-expensive-ci.test.mjs", "npm run quality:gate"]
+}

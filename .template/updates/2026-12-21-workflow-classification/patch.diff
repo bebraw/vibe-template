@@ -1,0 +1,282 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 751883b..4d5e217 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -14,6 +14,20 @@ permissions:
+   contents: read
+ 
+ jobs:
++  classify:
++    runs-on: ubuntu-latest
++    outputs:
++      run_expensive: ${{ steps.expensive.outputs.run_expensive }}
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++
++      - name: Classify expensive gate inputs
++        id: expensive
++        env:
++          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
++          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
++        run: node ./scripts/classify-expensive-ci.mjs "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
++
+   quality-fast:
+     runs-on: ubuntu-latest
+     steps:
+@@ -45,7 +59,6 @@ jobs:
+           package-manager-cache: false
+ 
+       - name: Install dependencies
+-        id: install
+         shell: bash
+         run: npm ci
+ 
+@@ -58,6 +71,8 @@ jobs:
+         run: npm run capabilities:verify
+ 
+   quality-browser:
++    needs: classify
++    if: ${{ !cancelled() && (needs.classify.result != 'success' || needs.classify.outputs.run_expensive != 'false') }}
+     runs-on: ubuntu-latest
+     container:
+       image: mcr.microsoft.com/playwright:v1.66.0-noble
+@@ -65,15 +80,7 @@ jobs:
+     steps:
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+ 
+-      - name: Classify expensive gate inputs
+-        id: expensive
+-        env:
+-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+-        run: node ./scripts/classify-expensive-ci.mjs "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+-
+       - name: Restore npm cache
+-        if: ${{ steps.expensive.outputs.run_expensive == 'true' }}
+         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+         with:
+           path: ~/.npm
+@@ -82,37 +89,27 @@ jobs:
+             npm-${{ runner.os }}-
+ 
+       - name: Set up Node.js
+-        if: ${{ steps.expensive.outputs.run_expensive == 'true' }}
+         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+         with:
+           node-version-file: package.json
+           package-manager-cache: false
+ 
+       - name: Install dependencies
+-        if: ${{ steps.expensive.outputs.run_expensive == 'true' }}
+         shell: bash
+         run: npm ci
+ 
+       - name: Run browser quality gate
+-        if: ${{ steps.expensive.outputs.run_expensive == 'true' }}
+         shell: bash
+         run: npm run e2e
+ 
+   quality-mutation:
+-    if: ${{ github.server_url == 'https://github.com' }}
++    needs: classify
++    if: ${{ !cancelled() && (needs.classify.result != 'success' || needs.classify.outputs.run_expensive != 'false') }}
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+ 
+-      - name: Classify expensive gate inputs
+-        id: expensive
+-        env:
+-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+-        run: node ./scripts/classify-expensive-ci.mjs "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+-
+       - name: Restore npm cache
+-        if: ${{ steps.expensive.outputs.run_expensive == 'true' }}
+         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+         with:
+           path: ~/.npm
+@@ -121,18 +118,15 @@ jobs:
+             npm-${{ runner.os }}-
+ 
+       - name: Set up Node.js
+-        if: ${{ steps.expensive.outputs.run_expensive == 'true' }}
+         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+         with:
+           node-version-file: package.json
+           package-manager-cache: false
+ 
+       - name: Install dependencies
+-        if: ${{ steps.expensive.outputs.run_expensive == 'true' }}
+         shell: bash
+         run: npm ci
+ 
+       - name: Run mutation quality gate
+-        if: ${{ steps.expensive.outputs.run_expensive == 'true' }}
+         shell: bash
+         run: npm run mutation -- --concurrency 100%
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 3977764..efac5fa 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -57,7 +57,7 @@ Use this file for global constraints. Use feature specs under `specs/` for domai
+ - Keep Oxlint focused on its default correctness rules unless additional rule categories are adopted through an explicit, documented decision. Oxlint does not replace Prettier or TypeScript checking.
+ - Fallow codebase diagnostics use best-effort type-aware analysis for exact-symbol evidence, public-signature coupling, complexity, duplication, dependency hygiene, and cleanup evidence; they remain advisory and do not replace the baseline quality gate.
+ - Affected-file guardrails should scope checks to changed files when the underlying tool supports it and fall back to project-level checks only when needed.
+-- Remote browser and mutation jobs should skip dependency installation and execution when every changed file is in a documented non-runtime area. Unknown paths and unavailable change ranges must run the expensive gates.
++- Share one classification result across browser and mutation jobs. Skip them only when all paths, including both sides of moves, are known non-runtime inputs. Keep fast checks independent. [ADR-087](docs/adrs/implemented/ADR-087-share-ci-classification.yaml)
+ - Keep Stryker at 50% concurrency for responsive local work, while the isolated GitHub mutation job may use 100% of its runner's available parallelism.
+ - The fast quality gate should reject inline, malformed, classic, remote, and non-asset scripts, inline event-handler attributes, and `javascript:` URLs in Worker/view runtime files while allowing empty same-origin asset module tags.
+ - Unit coverage for `src/` code should stay high enough that the coverage gate remains green.
+diff --git a/docs/adrs/README.md b/docs/adrs/README.md
+index 954369f..8a346b9 100644
+--- a/docs/adrs/README.md
++++ b/docs/adrs/README.md
+@@ -123,7 +123,7 @@ A dash marks a gate scope with no declaration in that revision.
+ | [ADR-027](./implemented/ADR-027-lock-local-agent-ci-installs.yaml)                       | Superseded  | Allow parallel local Agent CI jobs with a locked warm dependency install.                         |
+ | [ADR-028](./implemented/ADR-028-use-incremental-local-mutation-gate.yaml)                | Superseded  | Used incremental Stryker runs in the local quality gate while GitHub CI ran full mutation.        |
+ | [ADR-029](./implemented/ADR-029-use-relative-stryker-concurrency.yaml)                   | Implemented | Use percentage-based Stryker worker concurrency instead of a fixed worker count.                  |
+-| [ADR-030](./implemented/ADR-030-reserve-full-mutation-ci-for-github.yaml)                | Implemented | Reserve the full mutation workflow job for GitHub and skip it in local Agent CI.                  |
++| [ADR-030](./implemented/ADR-030-reserve-full-mutation-ci-for-github.yaml)                | Superseded  | Reserved full mutation testing for GitHub to avoid duplicate work during local replay.            |
+ | [ADR-031](./implemented/ADR-031-use-agent-ci-warm-cache-serialization.yaml)              | Implemented | Use Agent CI warm-cache serialization instead of a repo-local install lock.                       |
+ | [ADR-032](./implemented/ADR-032-add-template-update-packs.yaml)                          | Implemented | Add plain-file update packs for syncing reusable template maintenance downstream.                 |
+ | [ADR-033](./implemented/ADR-033-add-advisory-fallow-diagnostics.yaml)                    | Implemented | Add advisory Fallow diagnostics for readability, health, duplication, and cleanup evidence.       |
+@@ -179,6 +179,7 @@ A dash marks a gate scope with no declaration in that revision.
+ | [ADR-083](./implemented/ADR-083-query-decision-history-and-terminology.yaml)             | Implemented | Derive decision views from the log and keep historical names in feature specs.                    |
+ | [ADR-084](./implemented/ADR-084-use-ste-for-adr-prose.yaml)                              | Implemented | Use Simplified Technical English style for ADR prose.                                             |
+ | [ADR-086](./implemented/ADR-086-make-workflow-replay-optional.yaml)                      | Implemented | Keep Local CI and oxmutate in optional kits.                                                      |
++| [ADR-087](./implemented/ADR-087-share-ci-classification.yaml)                            | Implemented | Classify both sides of moves once before starting browser and mutation jobs.                      |
+ 
+ ## Creating A New ADR
+ 
+diff --git a/docs/adrs/implemented/ADR-030-reserve-full-mutation-ci-for-github.yaml b/docs/adrs/implemented/ADR-030-reserve-full-mutation-ci-for-github.yaml
+index a71e538..0a9c910 100644
+--- a/docs/adrs/implemented/ADR-030-reserve-full-mutation-ci-for-github.yaml
++++ b/docs/adrs/implemented/ADR-030-reserve-full-mutation-ci-for-github.yaml
+@@ -1,7 +1,9 @@
+ adrSchema: 1
+ id: ADR-030
+ title: Reserve Full Mutation CI For GitHub
+-status: implemented
++status: superseded
++supersededBy:
++  - ADR-087
+ date: 2026-06-01
+ amends:
+   - ADR-022
+diff --git a/docs/adrs/implemented/ADR-087-share-ci-classification.yaml b/docs/adrs/implemented/ADR-087-share-ci-classification.yaml
+new file mode 100644
+index 0000000..d3190d2
+--- /dev/null
++++ b/docs/adrs/implemented/ADR-087-share-ci-classification.yaml
+@@ -0,0 +1,17 @@
++adrSchema: 1
++id: ADR-087
++title: Share CI Change Classification
++status: implemented
++date: 2026-12-21
++supersedes:
++  - ADR-030
++amends:
++  - ADR-039
++context: |-
++  Each expensive job checked the same range after startup. Git could report only the destination of a rename and hide a runtime deletion. ADR-086 made local workflow replay optional.
++decision: |-
++  Run one classification job alongside fast checks. Inspect additions and deletions separately. Skip browser and mutation jobs only after successful classification of all paths as non-runtime. Respect cancellation. Remove the server restriction and the prewarm step identifier.
++consequences: |-
++  Documentation changes avoid browser container startup. Runtime changes wait for a separate runner and checkout. Optional replay can run full mutation testing. Adopters that prewarm installs must configure a step identifier as described in the Local CI kit.
++alternatives: |-
++  Keeping classification in each job avoids the extra runner but starts both jobs for documentation edits. Using the fast job output delays browser and mutation tests until all fast checks finish.
+diff --git a/docs/development.md b/docs/development.md
+index 0a06154..cb68179 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -80,7 +80,9 @@ The starter Worker and Room State verifier use compatibility date `2026-09-04`.
+ 
+ The template now ships with a minimal Worker stub in `src/worker.ts`. `npm run dev` starts it on `http://127.0.0.1:8787`, and Playwright uses `npm run e2e:server` on `http://127.0.0.1:8788` so browser tests can run without extra setup. Both commands inherit the user's normal `HOME`; it is not a Wrangler control variable. The e2e server forces Chokidar polling mode to avoid file-watcher exhaustion in macOS-hosted local runs while preserving the normal `npm run dev` developer loop. API modules live under `src/api/`, view modules live under `src/views/`, and tests are colocated under `src/`.
+ 
+-GitHub Actions runs fast checks, browser tests and full mutation testing in separate jobs. Each uses `npm ci` and the Node version from `package.json`. The fast job also verifies repository shape and capability kits. The browser job uses the matching Playwright image. `scripts/classify-expensive-ci.mjs` skips browser and mutation work only for known non-runtime changes. Missing ranges and unknown paths run both.
++GitHub Actions runs fast checks, browser tests and full mutation testing in separate jobs. Each uses `npm ci` and the Node version from `package.json`. The fast job also verifies repository shape and capability kits. The browser job uses the matching Playwright image.
++
++In parallel with fast checks, `classify` runs `scripts/classify-expensive-ci.mjs` once with the Ubuntu runner's Node runtime. Only a successful `false` result skips the browser and mutation jobs before runner allocation. Moving a runtime file into `docs/` counts as a runtime deletion. Unknown paths, missing ranges and classification failures run both jobs. Optional workflow replay can now include full mutation testing.
+ 
+ The starter UI now follows the same Tailwind v4 baseline shape as `thesis-journey-tracker`: Tailwind input lives in `src/tailwind-input.css`, generated CSS is written to `.generated/styles.css`, and Wrangler runs `npm run build:css` automatically before local development.
+ 
+diff --git a/scripts/classify-expensive-ci.mjs b/scripts/classify-expensive-ci.mjs
+index 89bbe45..7b0b0e2 100644
+--- a/scripts/classify-expensive-ci.mjs
++++ b/scripts/classify-expensive-ci.mjs
+@@ -34,7 +34,8 @@ export function classifyCommitRange(baseSha, headSha, cwd = process.cwd()) {
+   ensureCommit(baseSha, cwd);
+   ensureCommit(headSha, cwd);
+ 
+-  const result = runGit(["diff", "--name-only", "--diff-filter=ACMRD", "-z", baseSha, headSha], cwd);
++  // Classify both the removal and the addition, even when Git detects a rename.
++  const result = runGit(["diff", "--no-renames", "--name-only", "-z", baseSha, headSha], cwd);
+   const files = result.stdout.split("\0").filter(Boolean);
+ 
+   return shouldRunExpensiveCi(files);
+diff --git a/scripts/classify-expensive-ci.test.mjs b/scripts/classify-expensive-ci.test.mjs
+index d26f085..1642eea 100644
+--- a/scripts/classify-expensive-ci.test.mjs
++++ b/scripts/classify-expensive-ci.test.mjs
+@@ -1,7 +1,33 @@
+ import assert from "node:assert/strict";
++import { execFileSync } from "node:child_process";
++import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
+ import test from "node:test";
+ 
+-import { isNonRuntimeFile, shouldRunExpensiveCi } from "./classify-expensive-ci.mjs";
++import { classifyCommitRange, isNonRuntimeFile, shouldRunExpensiveCi } from "./classify-expensive-ci.mjs";
++
++test("a move into docs still counts the runtime path it removed", (t) => {
++  const cwd = mkdtempSync(join(tmpdir(), "ci-move-"));
++  t.after(() => rmSync(cwd, { recursive: true, force: true }));
++  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
++  git("init", "--quiet");
++  git("config", "diff.renames", "true");
++  const snapshot = () => {
++    git("add", "-A");
++    git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "--no-gpg-sign", "-qm", "snapshot");
++    return git("rev-parse", "HEAD");
++  };
++  mkdirSync(join(cwd, "src"));
++  mkdirSync(join(cwd, "docs"));
++  writeFileSync(join(cwd, "src/example.ts"), "export const example = 1;");
++  const original = snapshot();
++  renameSync(join(cwd, "src/example.ts"), join(cwd, "docs/example.ts"));
++  const moved = snapshot();
++  assert.equal(classifyCommitRange(original, moved, cwd), true);
++  renameSync(join(cwd, "docs/example.ts"), join(cwd, "docs/renamed.ts"));
++  assert.equal(classifyCommitRange(moved, snapshot(), cwd), false);
++});
+ 
+ test("skips expensive CI for known non-runtime files", () => {
+   const files = [
+diff --git a/specs/quality-gate/spec.md b/specs/quality-gate/spec.md
+index f285902..01c890c 100644
+--- a/specs/quality-gate/spec.md
++++ b/specs/quality-gate/spec.md
+@@ -148,6 +148,7 @@ The template needs a verification baseline that stays strict enough for end-to-e
+ - The CI workflow must cancel superseded runs for the same ref.
+ - The CI workflow must run browser and mutation gates when any changed path is runtime-related or unknown, when no reliable changed-file range is available, or when classification fails.
+ - The CI workflow may skip browser and mutation setup and execution only when every changed file is in the classifier's explicit non-runtime allowlist.
++- A single classification job runs independently of fast checks. Both expensive jobs use its output before starting. Unless the workflow is cancelled, a failed job or missing output must run both gates. Classify both paths of a move and include file type changes.
+ - The CI workflow must read the pinned Node version from `package.json` instead of a separate version file.
+ - The CI workflow must keep using npm for install and verification steps without depending on one exact npm patch release.
+ - The npm release used by CI must stay inside the supported npm range declared in `package.json`.
+@@ -287,6 +288,12 @@ The template needs a verification baseline that stays strict enough for end-to-e
+ - When: GitHub Actions classifies the change
+ - Then: browser and mutation verification run instead of risking a false skip
+ 
++**Scenario: A file moves into documentation**
++
++- Given: Git detects a rename from `src/example.ts` to `docs/example.ts`
++- When: CI inspects the commit range
++- Then: both expensive jobs run because the source path disappeared. A move entirely within `docs/` can skip both jobs.
++
+ **Scenario: Contributor checks test assertion strength**
+ 
+ - Given: runtime `src/**/*.ts` code has colocated unit tests

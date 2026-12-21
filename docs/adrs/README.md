@@ -123,7 +123,7 @@ A dash marks a gate scope with no declaration in that revision.
 | [ADR-027](./implemented/ADR-027-lock-local-agent-ci-installs.yaml)                       | Superseded  | Allow parallel local Agent CI jobs with a locked warm dependency install.                         |
 | [ADR-028](./implemented/ADR-028-use-incremental-local-mutation-gate.yaml)                | Superseded  | Used incremental Stryker runs in the local quality gate while GitHub CI ran full mutation.        |
 | [ADR-029](./implemented/ADR-029-use-relative-stryker-concurrency.yaml)                   | Implemented | Use percentage-based Stryker worker concurrency instead of a fixed worker count.                  |
-| [ADR-030](./implemented/ADR-030-reserve-full-mutation-ci-for-github.yaml)                | Implemented | Reserve the full mutation workflow job for GitHub and skip it in local Agent CI.                  |
+| [ADR-030](./implemented/ADR-030-reserve-full-mutation-ci-for-github.yaml)                | Superseded  | Reserved full mutation testing for GitHub to avoid duplicate work during local replay.            |
 | [ADR-031](./implemented/ADR-031-use-agent-ci-warm-cache-serialization.yaml)              | Implemented | Use Agent CI warm-cache serialization instead of a repo-local install lock.                       |
 | [ADR-032](./implemented/ADR-032-add-template-update-packs.yaml)                          | Implemented | Add plain-file update packs for syncing reusable template maintenance downstream.                 |
 | [ADR-033](./implemented/ADR-033-add-advisory-fallow-diagnostics.yaml)                    | Implemented | Add advisory Fallow diagnostics for readability, health, duplication, and cleanup evidence.       |
@@ -179,6 +179,7 @@ A dash marks a gate scope with no declaration in that revision.
 | [ADR-083](./implemented/ADR-083-query-decision-history-and-terminology.yaml)             | Implemented | Derive decision views from the log and keep historical names in feature specs.                    |
 | [ADR-084](./implemented/ADR-084-use-ste-for-adr-prose.yaml)                              | Implemented | Use Simplified Technical English style for ADR prose.                                             |
 | [ADR-086](./implemented/ADR-086-make-workflow-replay-optional.yaml)                      | Implemented | Keep Local CI and oxmutate in optional kits.                                                      |
+| [ADR-087](./implemented/ADR-087-share-ci-classification.yaml)                            | Implemented | Classify both sides of moves once before starting browser and mutation jobs.                      |
 
 ## Creating A New ADR
 

@@ -1,7 +1,9 @@
 adrSchema: 1
 id: ADR-030
 title: Reserve Full Mutation CI For GitHub
-status: implemented
+status: superseded
+supersededBy:
+  - ADR-087
 date: 2026-06-01
 amends:
   - ADR-022

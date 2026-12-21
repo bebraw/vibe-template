@@ -34,7 +34,8 @@ export function classifyCommitRange(baseSha, headSha, cwd = process.cwd()) {
   ensureCommit(baseSha, cwd);
   ensureCommit(headSha, cwd);
 
-  const result = runGit(["diff", "--name-only", "--diff-filter=ACMRD", "-z", baseSha, headSha], cwd);
+  // Classify both the removal and the addition, even when Git detects a rename.
+  const result = runGit(["diff", "--no-renames", "--name-only", "-z", baseSha, headSha], cwd);
   const files = result.stdout.split("\0").filter(Boolean);
 
   return shouldRunExpensiveCi(files);

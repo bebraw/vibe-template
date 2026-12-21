@@ -57,7 +57,7 @@ Use this file for global constraints. Use feature specs under `specs/` for domai
 - Keep Oxlint focused on its default correctness rules unless additional rule categories are adopted through an explicit, documented decision. Oxlint does not replace Prettier or TypeScript checking.
 - Fallow codebase diagnostics use best-effort type-aware analysis for exact-symbol evidence, public-signature coupling, complexity, duplication, dependency hygiene, and cleanup evidence; they remain advisory and do not replace the baseline quality gate.
 - Affected-file guardrails should scope checks to changed files when the underlying tool supports it and fall back to project-level checks only when needed.
-- Remote browser and mutation jobs should skip dependency installation and execution when every changed file is in a documented non-runtime area. Unknown paths and unavailable change ranges must run the expensive gates.
+- Share one classification result across browser and mutation jobs. Skip them only when all paths, including both sides of moves, are known non-runtime inputs. Keep fast checks independent. [ADR-087](docs/adrs/implemented/ADR-087-share-ci-classification.yaml)
 - Keep Stryker at 50% concurrency for responsive local work, while the isolated GitHub mutation job may use 100% of its runner's available parallelism.
 - The fast quality gate should reject inline, malformed, classic, remote, and non-asset scripts, inline event-handler attributes, and `javascript:` URLs in Worker/view runtime files while allowing empty same-origin asset module tags.
 - Unit coverage for `src/` code should stay high enough that the coverage gate remains green.
