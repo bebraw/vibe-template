@@ -122,6 +122,8 @@ test("a downstream project can publish a Local CI history with only its readines
   assert.equal(answer.status, 0, answer.stderr);
   assert.match(answer.stdout, /npm run replay/);
   assert.match(answer.stdout, /CONTRIBUTING\.md#releases/);
+  writeGlossary(root, undefined, { cases: localCi.cases });
+  assert.match(run(root, "--json").stderr, /required Local CI needs a glossary script/);
 });
 
 function fixture(t) {

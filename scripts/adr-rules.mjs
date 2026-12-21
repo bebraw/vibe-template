@@ -31,7 +31,7 @@ function readGlossary({ required, includeUnusedTerms }) {
     if (!Object.hasOwn(scripts, script)) throw new Error(`${glossaryPath}: unknown npm script ${script}`);
     recordGateCommand(seen, script, glossaryPath);
   }
-  if (localCi && !Object.hasOwn(scripts, localCi.script)) throw new Error(`${glossaryPath}: unknown npm script ${localCi.script}`);
+  if (localCi?.script && !Object.hasOwn(scripts, localCi.script)) throw new Error(`${glossaryPath}: unknown npm script ${localCi.script}`);
   return { gateTerms, localCi };
 }
 
@@ -122,6 +122,9 @@ function validateRevision(rule, vocabulary, inspectEvidenceFiles = true) {
 }
 
 function validateCurrentRevision(revision, vocabulary) {
+  if (revision.cases && !vocabulary.script && Object.values(revision.cases).includes("required")) {
+    throw new Error(`${revision.source}: required Local CI needs a glossary script`);
+  }
   if (revision.answers) {
     for (const key of Object.keys(vocabulary.questions)) {
       if (!Object.hasOwn(revision.answers, key)) throw new Error(`${revision.source}: ${revision.id} omits question ${key}`);

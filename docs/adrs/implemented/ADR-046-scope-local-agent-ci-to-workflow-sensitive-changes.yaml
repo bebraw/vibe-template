@@ -12,7 +12,9 @@ rules:
       explicit-full-readiness: required
       otherwise: may-skip
     evidence: AGENTS.md#verification
-status: implemented
+status: superseded
+supersededBy:
+  - ADR-086
 date: 2026-07-31
 supersedes:
   - ADR-025

@@ -1,0 +1,28 @@
+adrSchema: 1
+id: ADR-086
+title: Make Workflow Replay and Extra Mutation Feedback Optional
+status: implemented
+date: 2026-12-21
+supersedes:
+  - ADR-046
+  - ADR-074
+amends:
+  - ADR-053
+  - ADR-081
+  - ADR-082
+rules:
+  - id: local-ci-readiness
+    replaces: ADR-046
+    cases:
+      otherwise: may-skip
+    evidence: AGENTS.md#verification
+context: |-
+  Workflow replay duplicates the local quality gate and requires Docker and a patched DTU package. Stryker already supplies full and incremental mutation checks. The Linux ARM64 screenshot regression in ADR-068 still requires a container check for browser upgrades.
+decision: |-
+  Keep Local CI and oxmutate in optional kits. Remove their root dependencies, the DTU override and its archive. Validate the standalone Local CI skill in its kit. Keep the readiness history without advertising an uninstalled command.
+
+  Run `npm ci` for dependency changes. Keep the local quality gate and GitHub Actions jobs. Run tracing and both Lighthouse audits in the matching Linux ARM64 Playwright image for browser refreshes.
+consequences: |-
+  Contributors can verify the baseline without Docker. GitHub Actions may find workflow-specific failures after push. Projects that need earlier workflow feedback can install the Local CI kit.
+alternatives: |-
+  Retaining the runner would keep local workflow rehearsal but require maintenance of its patched dependency. Removing container checks entirely would lose coverage of the browser failure in ADR-068.

@@ -1,0 +1,21 @@
+{
+  "id": "2026-12-21-verify-without-replay",
+  "title": "Make Local CI and oxmutate optional",
+  "status": "implemented",
+  "risk": "medium",
+  "adrs": ["docs/adrs/implemented/ADR-086-make-workflow-replay-optional.yaml"],
+  "touches": [
+    "package.json",
+    "package-lock.json",
+    "vendor/",
+    ".codex/skills/local-ci/",
+    ".env.local-ci.example",
+    "scripts/",
+    "docs/",
+    "specs/",
+    "README.md",
+    "AGENTS.md",
+    "ARCHITECTURE.md"
+  ],
+  "checks": ["npm ci", "npm run quality:gate", "npm run mutation"]
+}

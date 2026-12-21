@@ -142,6 +142,19 @@ test("checks each designated GitHub entry point and allows pruning the skill wit
   assert.equal(pruned.status, 0, pruned.stderr);
 });
 
+test("validates the standalone Local CI kit without installing the skill", (t) => {
+  const { check, write } = repository(t);
+  const kit = ".capabilities/local-ci";
+  const target = ".codex/skills/local-ci/SKILL.md";
+  const source = `files/${target}`;
+  write(`${kit}/manifest.json`, JSON.stringify({ files: [{ source, target }] }));
+  write(`${kit}/${source}`, "---\nname: local-ci\ndescription: Replay GitHub workflows locally.\n---\n# Local CI\n");
+  const valid = check();
+  assert.equal(valid.status, 0, valid.stderr);
+  write(`${kit}/${source}`, "missing frontmatter");
+  assert.equal(check().status, 1);
+});
+
 test("checks the shipped files declared by a retained skill kit, including its licenses", (t) => {
   const { check, write } = repository(t);
   const kit = ".capabilities/engineering-quality-skills";

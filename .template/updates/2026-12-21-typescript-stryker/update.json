@@ -1,0 +1,9 @@
+{
+  "id": "2026-12-21-typescript-stryker",
+  "title": "Update TypeScript to 7.1.2 and Stryker to 10.2.0",
+  "status": "implemented",
+  "risk": "low",
+  "adrs": ["docs/adrs/implemented/ADR-069-adopt-typescript-7-typechecking.yaml"],
+  "touches": ["package.json", "package-lock.json", ".capabilities/", "docs/development.md", "specs/quality-gate/spec.md"],
+  "checks": ["npm run quality:gate", "npm run ci:local"]
+}

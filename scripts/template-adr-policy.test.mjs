@@ -72,10 +72,11 @@ test("Local CI history distinguishes change scope, explicit readiness and the fa
     otherwise: "may-skip",
   });
   assert.equal(scoped.evidence, "AGENTS.md#verification");
-  assert.equal(localCi.script, "ci:local");
+  assert.equal(localCi.script, undefined);
+  assert.deepEqual(rule.history.at(-1).cases, { otherwise: "may-skip" });
   const answer = run(rule.id);
   assert.equal(answer.status, 0, answer.stderr);
-  assert.match(answer.stdout, /npm run ci:local/);
-  assert.match(answer.stdout, /ADR-019 → ADR-025 → ADR-046/);
+  assert.doesNotMatch(answer.stdout.split("History ADR-019")[0], /npm run/);
+  assert.match(answer.stdout, /ADR-019 → ADR-025 → ADR-046 → ADR-086/);
   assert.match(answer.stdout, /Policy guidance.*AGENTS\.md#verification/);
 });

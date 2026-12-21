@@ -106,7 +106,12 @@ async function validateRepository() {
     if (!existsSync(kit)) continue;
     const manifest = JSON.parse(readWithin(".capabilities", join(kit, "manifest.json")).toString("utf8"));
     for (const { source, target } of manifest.files) {
-      if (target.startsWith(".codex/skills/")) compareCopy(target, join(kit, source), kit);
+      if (!target.startsWith(".codex/skills/")) continue;
+      if (kit === ".capabilities/local-ci" && !skills.has(target)) {
+        validate(readWithin(kit, join(kit, source)).toString("utf8"));
+      } else {
+        compareCopy(target, join(kit, source), kit);
+      }
     }
   }
 }

@@ -1,16 +1,15 @@
 > **Project:** `vibe-template` is a lightweight starter for AI-assisted experiments and small software projects. Keep setup reusable, easy to clone, and easy to prune.
 >
-> **Platform Baseline:** Local development and local CI in this repo target macOS. Treat other platforms as out of scope unless the user explicitly asks to broaden support.
+> **Platform Baseline:** Local development and verification in this repo target macOS. Treat other platforms as out of scope unless the user explicitly asks to broaden support.
 >
 > **Context Anchor:** ASDLC reference material is vendored in `.asdlc/SKILL.md`. Use it as the entry point for architecture, process, and methodology guidance.
 
 ## Toolchain Registry
 
-| Intent         | Command                                                    | Notes                                                                                             |
-| -------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Local CI       | `rtk proxy npm run ci:local`                               | Streams structured `.github/workflows/ci.yml` progress with local parallelism and quiet rendering |
-| Retry CI       | `rtk proxy npm run ci:local:retry -- --name <runner-name>` | Streams progress while retrying a paused Local CI runner                                          |
-| Workflow notes | `docs/development.md`                                      | Setup details and prerequisites                                                                   |
+| Intent         | Command                | Notes                               |
+| -------------- | ---------------------- | ----------------------------------- |
+| Quality gate   | `npm run quality:gate` | Fast, browser and capability checks |
+| Workflow notes | `docs/development.md`  | Setup details and prerequisites     |
 
 ## Judgment Boundaries
 
@@ -56,8 +55,8 @@ Ask only when the action is not already authorized in the conversation. Existing
 
 - Use targeted checks or `npm run quality:affected` while iterating; `npm run quality:gate:fast` provides the fast baseline. TypeScript changes require `npm run typecheck`, which is included in the baseline gates.
 - Run `npm run quality:gate` before treating a non-documentation change as ready. Use `npm run quality:gate:deep` when explicit local readiness should also include incremental mutation testing.
-- Also run `npm run ci:local` for GitHub Actions workflows, package metadata or dependency installation, build or container setup, browser CI setup, and explicit full PR or release readiness. Use the project-local [`local-ci`](./.codex/skills/local-ci/SKILL.md) skill for this workflow and paused-runner retries before relying on remote CI.
-- Ordinary source, test, and tooling changes outside those workflow-sensitive boundaries do not require Local CI. Documentation-only changes that do not alter executable instructions or workflow contracts use the smallest relevant check, such as `npm run format:check`.
+- Run `npm ci` before `npm run quality:gate` for package metadata, lockfile or installation changes. GitHub Actions verifies the workflow. Local CI is an optional kit. For browser upgrades, verify tracing and both Lighthouse audits in the matching Linux ARM64 Playwright image as documented in `docs/development.md`.
+- Documentation-only changes that do not alter executable instructions or workflow contracts use the smallest relevant check, such as `npm run format:check`.
 - The local quality gates and capability checks use disposable fixtures without production access. Run them, fix failures caused by the requested change, and retry affected checks within the authorized scope. After required checks pass, repeat or broaden verification only for a new change, failure, or unresolved concern.
 
 ## Cloudflare

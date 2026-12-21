@@ -13,12 +13,17 @@ context: |-
   direct replacement of the `typescript` package would risk breaking mutation
   testing even if project type checking succeeds.
 decision: |-
-  Use TypeScript 7.0.2 for project type checks. Keep the TypeScript 6 compatibility package under the canonical `typescript` dependency name for tools that import the compiler API.
+  Use TypeScript 7 for project type checks. Keep the TypeScript 6 compatibility package under the canonical `typescript` dependency name for tools that import the legacy compiler API.
 
   The dependency layout is:
 
   - `typescript`: `npm:@typescript/typescript6@6.0.2`
-  - `typescript-7`: `npm:typescript@7.0.2`
+  - `typescript-7`: `npm:typescript@7.1.2`
+
+  TypeScript 7.1 exposes a new API through subpaths such as `typescript/sync`.
+  Stryker 10.2 supports TypeScript 7 during tsconfig preprocessing, but its
+  default checker still imports the legacy API. The browser capability tests
+  also use `ts.transpileModule`.
 
   `npm run typecheck` invokes `node ./node_modules/typescript-7/bin/tsc --noEmit`
   so the project check runs TypeScript 7 even when npm links `node_modules/.bin/tsc`
@@ -29,7 +34,7 @@ consequences: |-
 
   - Project type checking uses the faster TypeScript 7 compiler.
   - Existing tooling that imports `typescript` can keep using the TypeScript 6
-    API during the 7.0 transition.
+    API during the transition.
   - The dependency layout matches the migration direction documented by the
     TypeScript team.
 

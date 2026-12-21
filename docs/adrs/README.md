@@ -41,31 +41,25 @@ This generated section covers the decisions that opt into the [typed rules pilot
 
 ### `local-ci-readiness`
 
-Current decision [ADR-046](implemented/ADR-046-scope-local-agent-ci-to-workflow-sensitive-changes.yaml) · [Policy guidance](../../AGENTS.md#verification)
+Current decision [ADR-086](implemented/ADR-086-make-workflow-replay-optional.yaml) · [Policy guidance](../../AGENTS.md#verification)
 
-- Command `npm run ci:local`
-- GitHub Actions workflow changes — Local CI required.
-- Package metadata or dependency installation changes — Local CI required.
-- Build or container setup changes — Local CI required.
-- Browser CI setup changes — Local CI required.
-- An explicit request for full PR or release readiness — Local CI required.
-- All other changes and requests, including routine source, test, tooling, or documentation work outside the listed cases — Local CI optional.
+- Any change or request without a more specific active condition — Local CI optional.
 
-History [ADR-019](implemented/ADR-019-tighten-agent-workflow-guardrails.yaml) → [ADR-025](implemented/ADR-025-skip-agent-ci-for-docs-only-changes.yaml) → [ADR-046](implemented/ADR-046-scope-local-agent-ci-to-workflow-sensitive-changes.yaml)
+History [ADR-019](implemented/ADR-019-tighten-agent-workflow-guardrails.yaml) → [ADR-025](implemented/ADR-025-skip-agent-ci-for-docs-only-changes.yaml) → [ADR-046](implemented/ADR-046-scope-local-agent-ci-to-workflow-sensitive-changes.yaml) → [ADR-086](implemented/ADR-086-make-workflow-replay-optional.yaml)
 
 <details>
 <summary>Compare revisions</summary>
 
 <!-- prettier-ignore -->
-| Condition | [ADR-019](implemented/ADR-019-tighten-agent-workflow-guardrails.yaml) | [ADR-025](implemented/ADR-025-skip-agent-ci-for-docs-only-changes.yaml) | [ADR-046](implemented/ADR-046-scope-local-agent-ci-to-workflow-sensitive-changes.yaml) (current) |
-| --- | --- | --- | --- |
-| Documentation-only edits that preserve executable configuration, generated artifacts, package metadata, source code, and tests | — | Optional | — |
-| GitHub Actions workflow changes | — | — | Required |
-| Package metadata or dependency installation changes | — | — | Required |
-| Build or container setup changes | — | — | Required |
-| Browser CI setup changes | — | — | Required |
-| An explicit request for full PR or release readiness | — | — | Required |
-| Fallback · All other changes and requests, including routine source, test, tooling, or documentation work outside the listed cases | Required | Required | Optional |
+| Condition | [ADR-019](implemented/ADR-019-tighten-agent-workflow-guardrails.yaml) | [ADR-025](implemented/ADR-025-skip-agent-ci-for-docs-only-changes.yaml) | [ADR-046](implemented/ADR-046-scope-local-agent-ci-to-workflow-sensitive-changes.yaml) | [ADR-086](implemented/ADR-086-make-workflow-replay-optional.yaml) (current) |
+| --- | --- | --- | --- | --- |
+| Documentation-only edits that preserve executable configuration, generated artifacts, package metadata, source code, and tests | — | Optional | — | — |
+| GitHub Actions workflow changes | — | — | Required | — |
+| Package metadata or dependency installation changes | — | — | Required | — |
+| Build or container setup changes | — | — | Required | — |
+| Browser CI setup changes | — | — | Required | — |
+| An explicit request for full PR or release readiness | — | — | Required | — |
+| Fallback · Any change or request without a more specific active condition | Required | Required | Optional | Optional |
 
 A dash marks a condition without an explicit setting. The fallback applies when no named condition matches.
 
@@ -145,7 +139,7 @@ A dash marks a gate scope with no declaration in that revision.
 | [ADR-043](./implemented/ADR-043-make-local-mutation-opt-in.yaml)                         | Implemented | Keep mutation testing out of the baseline local gate and expose an explicit deep gate.            |
 | [ADR-044](./implemented/ADR-044-vendor-engineering-quality-skills.yaml)                  | Implemented | Vendor focused correctness, test, and debug skills as a reusable capability kit.                  |
 | [ADR-045](./implemented/ADR-045-adopt-type-aware-fallow-diagnostics.yaml)                | Implemented | Use Fallow's stable type-aware evidence and expose its interactive codebase map.                  |
-| [ADR-046](./implemented/ADR-046-scope-local-agent-ci-to-workflow-sensitive-changes.yaml) | Implemented | Require local Agent CI for workflow-sensitive changes and explicit full readiness checks.         |
+| [ADR-046](./implemented/ADR-046-scope-local-agent-ci-to-workflow-sensitive-changes.yaml) | Superseded  | Required local Agent CI for workflow-sensitive changes and explicit full readiness checks.        |
 | [ADR-047](./implemented/ADR-047-use-cloudflare-mcp-as-the-platform-knowledge-layer.yaml) | Implemented | Use Cloudflare MCP for current platform knowledge while keeping focused local skills.             |
 | [ADR-048](./implemented/ADR-048-adopt-repository-local-wayfinding.yaml)                  | Implemented | Adapt Wayfinder to repository-local maps and the template's durable documentation model.          |
 | [ADR-049](./implemented/ADR-049-adopt-local-spec-and-tdd-skills.yaml)                    | Implemented | Add repository-local spec synthesis and focused red-green implementation skills.                  |
@@ -173,7 +167,7 @@ A dash marks a gate scope with no declaration in that revision.
 | [ADR-071](./implemented/ADR-071-define-external-service-latency-contracts.yaml)          | Implemented | Define latency acceptance, privacy-safe timings, and representative external-service evaluation.  |
 | [ADR-072](./implemented/ADR-072-adopt-modern-web-guidance-v1.yaml)                       | Implemented | Pin Modern Web Guidance 1.0.0 and add an optional, context-verified modernization audit.          |
 | [ADR-073](./implemented/ADR-073-refresh-review-and-debug-guidance.yaml)                  | Implemented | Refresh test protection, toolchain diagnosis, regression guards, and staged-secret guidance.      |
-| [ADR-074](./implemented/ADR-074-vendor-dtu-without-zod.yaml)                             | Implemented | Vendor the patched DTU package and verify its configuration and resolved dependencies.            |
+| [ADR-074](./implemented/ADR-074-vendor-dtu-without-zod.yaml)                             | Superseded  | Vendored the patched DTU package and verified its configuration and resolved dependencies.        |
 | [ADR-075](./implemented/ADR-075-consolidate-local-skill-routing.yaml)                    | Implemented | Retire the simplify shortcut and move starter visual guidance into frontend-design.               |
 | [ADR-076](./implemented/ADR-076-pilot-typed-adr-rules.yaml)                              | Implemented | Track local mutation-test scheduling as a versioned rule across implemented decisions.            |
 | [ADR-077](./implemented/ADR-077-store-decisions-in-yaml.yaml)                            | Implemented | Store decisions in standalone YAML and provide a one-time Markdown migration.                     |
@@ -184,6 +178,7 @@ A dash marks a gate scope with no declaration in that revision.
 | [ADR-082](./implemented/ADR-082-automate-skill-distribution-checks.yaml)                 | Implemented | Check skill mirrors and catalog links in the fast gate and centralize the web guidance command.   |
 | [ADR-083](./implemented/ADR-083-query-decision-history-and-terminology.yaml)             | Implemented | Derive decision views from the log and keep historical names in feature specs.                    |
 | [ADR-084](./implemented/ADR-084-use-ste-for-adr-prose.yaml)                              | Implemented | Use Simplified Technical English style for ADR prose.                                             |
+| [ADR-086](./implemented/ADR-086-make-workflow-replay-optional.yaml)                      | Implemented | Keep Local CI and oxmutate in optional kits.                                                      |
 
 ## Creating A New ADR
 

@@ -105,7 +105,7 @@ The template is useful both as a starter repo and as a source of specific practi
 - Optional adjacent setup must be opt-in when it adds a new target-project capability.
 - The negotiation prompt must instruct agents to inspect the target repo, present recommended capabilities with trade-offs, and wait for approval before editing files.
 - The TypeScript setup kit must keep its dependency, `typecheck` script, `tsconfig.json`, and optional CSS declaration guidance aligned with this repo's current TypeScript setup.
-- The Local CI kit must keep its dependency and command guidance aligned with this repo's `package.json` and `.codex/skills/local-ci/SKILL.md`.
+- The optional Local CI kit owns its runner pin, scripts and skill. The root project does not install them.
 - The Local CI kit must configure structured lifecycle output alongside quiet rendering so agents can monitor local workflow progress without animated terminal output.
 - The Local CI kit must rely on current Local CI warm-cache serialization instead of reintroducing a repo-local install-lock pattern for npm workflows.
 - The quality-gate kit must keep the coverage gate script aligned with `scripts/run-coverage-gate.mjs`.
@@ -142,7 +142,7 @@ The template is useful both as a starter repo and as a source of specific practi
 
 ### Verification
 
-- **Repo check:** `npm run quality:gate`; add `npm run ci:local` only when a kit change crosses a workflow-sensitive boundary
+- **Repo check:** `npm run quality:gate`
 - **Executable kits, fast lane:** `npm run capabilities:verify`
 - **Synthetic standard adopter, browser lane:** `npm run capabilities:verify:browser`
 - **Manifest parse:** `node -e "JSON.parse(require('node:fs').readFileSync('.capabilities/local-ci/manifest.json', 'utf8'))"`
@@ -170,8 +170,8 @@ The template is useful both as a starter repo and as a source of specific practi
 
 **Scenario: Kit drift is introduced**
 
-- Given: this repo changes its Local CI setup
-- When: the Local CI kit still documents the old command or dependency
+- Given: the Local CI kit changes its manifest
+- When: its recipe still documents the old command or dependency
 - Then: the quality review treats the kit as stale and updates it in the same change set
 
 **Scenario: Executable kit is incompatible in isolation**

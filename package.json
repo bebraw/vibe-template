@@ -17,8 +17,6 @@
     "build:css": "mkdir -p ./.generated && tailwindcss -i ./src/tailwind-input.css -o ./.generated/styles.css --minify",
     "capabilities:verify": "node ./scripts/verify-capability-kits.mjs",
     "capabilities:verify:browser": "node ./scripts/verify-capability-kits.mjs --browser",
-    "ci:local": "local-ci run --quiet --json --pause-on-failure --workflow .github/workflows/ci.yml --prewarm-through .github/workflows/ci.yml:quality-fast:install",
-    "ci:local:retry": "local-ci retry",
     "deploy": "wrangler deploy",
     "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787 --inspector-ip 127.0.0.1 --inspector-port 9229 --log-level error --show-interactive-dev-session=false",
     "diagnostics:codebase": "npm run diagnostics:readability && npm run diagnostics:health",
@@ -32,7 +30,6 @@
     "lighthouse": "node ./scripts/run-lighthouse.mjs",
     "lint": "oxlint --max-warnings 0",
     "mutation": "stryker run",
-    "mutation:feedback": "node ./scripts/run-mutation-feedback.mjs",
     "mutation:incremental": "stryker run --incremental",
     "playwright:install": "playwright install chromium",
     "preflight": "node ./scripts/run-preflight.mjs",
@@ -53,32 +50,24 @@
     "worker:client-guard": "node ./scripts/assert-no-worker-client-scripts.mjs",
     "worker:node-import-guard": "node ./scripts/assert-no-worker-node-imports.mjs"
   },
-  "overrides": {
-    "run-local-ci@0.18.1": {
-      "dtu-github-actions": "$dtu-github-actions"
-    }
-  },
   "devDependencies": {
     "@playwright/test": "1.66.0",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/typescript-checker": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/typescript-checker": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@tailwindcss/cli": "4.3.5",
     "@types/node": "24.19.5",
     "@vitest/coverage-v8": "5.1.2",
     "ajv": "8.20.0",
     "chrome-launcher": "1.2.3",
-    "dtu-github-actions": "file:vendor/dtu-github-actions/dtu-github-actions-0.18.1-no-zod.tgz",
     "fallow": "3.58.0",
     "lighthouse": "13.8.0",
     "oxlint": "1.97.0",
-    "oxmutate": "2.19.6",
     "pnpm": "12.29.0",
     "prettier": "3.10.3",
-    "run-local-ci": "0.18.1",
     "tailwindcss": "4.3.5",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "typescript-7": "npm:typescript@7.0.2",
+    "typescript-7": "npm:typescript@7.1.2",
     "vitest": "5.1.2",
     "wrangler": "4.173.1",
     "yaml": "2.9.1"

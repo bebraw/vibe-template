@@ -9,7 +9,7 @@
     "localCi": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["script", "cases"],
+      "required": ["cases"],
       "properties": {
         "script": { "type": "string", "pattern": "^[a-z][a-z0-9:-]*$" },
         "cases": {

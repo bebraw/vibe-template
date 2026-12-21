@@ -52,7 +52,7 @@ Rapid feature delivery can preserve behavior while source ownership and navigabi
 - **Focused tests:** `node --test scripts/check-source-shape.test.mjs`
 - **Structural check:** `npm run quality:structure`
 - **Baseline gate:** `npm run quality:gate`
-- **Workflow check:** `npm run ci:local`
+- **Workflow check:** GitHub Actions
 
 ### Scenarios
 

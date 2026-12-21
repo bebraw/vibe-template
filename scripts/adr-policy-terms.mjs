@@ -19,7 +19,7 @@ function explicitUsages(history, field, key, meanings, selected) {
 }
 
 function describeOutcome(qualifiedId, outcome, definition, history, source) {
-  const condition = Boolean(definition.script);
+  const condition = Object.hasOwn(definition.outcomes, "may-skip");
   const usages = revisionRows(history, (revision) =>
     Object.entries(revision.cases ?? revision.gates)
       .filter(([, choice]) => choice === outcome)
@@ -37,13 +37,16 @@ function describeOutcome(qualifiedId, outcome, definition, history, source) {
 }
 
 function describeBuiltin(qualifiedId, key, term, definition, history, source) {
-  const condition = Boolean(definition.script);
+  const condition = Object.hasOwn(definition.outcomes, "may-skip");
   const kind = condition
     ? key === "otherwise"
       ? "Local CI fallback when no named condition matches"
       : "Local CI condition"
     : `Mutation gate (${term.retired ? "retired" : "active"})`;
-  const rows = [qualifiedId, kind, term.definition, `Command: npm run ${term.script ?? definition.script}`, `Source: ${source}`];
+  const script = term.script ?? definition.script;
+  const rows = [qualifiedId, kind, term.definition];
+  if (script) rows.push(`Command: npm run ${script}`);
+  rows.push(`Source: ${source}`);
   if (condition && key !== "otherwise" && history.length) {
     const current = history.at(-1);
     const fallback = current.cases.otherwise;

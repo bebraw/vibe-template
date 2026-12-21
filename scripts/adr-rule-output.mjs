@@ -123,7 +123,8 @@ export function describeDraftRule(draft, previous, definition, replacements = {}
   const lines = [`Draft ${draft.adr} · ${draft.id}`, `Implemented head ${previous?.adr ?? "none"}`, "Settings (implemented → proposed)"];
   if (draft.cases) {
     keys.delete("otherwise");
-    lines.push(`Command npm run ${definition.script}`, "Any matching named condition takes precedence over the fallback.");
+    if (definition.script) lines.push(`Command npm run ${definition.script}`);
+    lines.push("Any matching named condition takes precedence over the fallback.");
   }
   const scopes = Object.entries(replacements);
   for (const [id, { replaces, definition: proposedScope }] of scopes) {

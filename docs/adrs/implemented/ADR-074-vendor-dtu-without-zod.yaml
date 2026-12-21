@@ -1,7 +1,9 @@
 adrSchema: 1
 id: ADR-074
 title: Vendor DTU Without Zod
-status: implemented
+status: superseded
+supersededBy:
+  - ADR-086
 date: 2026-11-11
 amends:
   - ADR-053

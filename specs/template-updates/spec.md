@@ -123,7 +123,7 @@ copying unrelated starter structure.
 
 ### Verification
 
-- **Automated check:** `npm run quality:gate`; add `npm run ci:local` only when an update pack changes a workflow-sensitive boundary
+- **Automated check:** Run `npm ci` before `npm run quality:gate` for package metadata, lockfile or installation changes.
 - **Patch syntax:** `node --test scripts/template-update-patches.test.mjs`
 - **Manifest parse:** `node -e "const fs = require('node:fs'); for (const entry of fs.readdirSync('.template/updates', { withFileTypes: true })) { if (entry.isDirectory()) JSON.parse(fs.readFileSync('.template/updates/' + entry.name + '/update.json', 'utf8')) }"`
 - **Docs check:** `rg "template update|\\.template/updates|update pack"`

@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-test("local mutation feedback sees current inputs and isolates runner writes even on failure", (t) => {
+const kit = ".capabilities/mutation-testing";
+test("optional mutation feedback isolates runner writes even on failure", { skip: !existsSync(kit) }, (t) => {
   const repo = mkdtempSync(join(tmpdir(), "mutation-project-"));
   t.after(() => rmSync(repo, { recursive: true, force: true }));
   const git = (...args) => execFileSync("git", args, { cwd: repo });
@@ -42,9 +43,9 @@ process.exitCode = 7;
   );
   const helper = "scripts/run-mutation-feedback.mjs";
   mkdirSync(join(repo, "scripts"));
-  copyFileSync(helper, join(repo, helper));
-  const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
-  const result = spawnSync("sh", ["-c", scripts["mutation:feedback"]], {
+  copyFileSync(join(kit, "files", helper), join(repo, helper));
+  const { optionalScripts } = JSON.parse(readFileSync(join(kit, "manifest.json"), "utf8"));
+  const result = spawnSync("sh", ["-c", optionalScripts["mutation:feedback"]], {
     cwd: repo,
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
     encoding: "utf8",

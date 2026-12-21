@@ -19,7 +19,7 @@ The template has a reliable local quality gate, but deployment can still fail la
 
 - Deploying, provisioning, migrating, or changing any Cloudflare resource.
 - Validating application-specific production data, prompts, seed choices, or secrets.
-- Replacing the baseline quality gate or Local CI.
+- Replacing the baseline quality gate or GitHub Actions.
 
 ### Anti-Patterns
 
@@ -51,7 +51,7 @@ The template has a reliable local quality gate, but deployment can still fail la
 ### Verification
 
 - **Unit tests:** `node --test scripts/run-preflight.test.mjs`
-- **Repository readiness:** `npm run quality:gate` and, because `package.json` changes, `npm run ci:local`
+- **Repository readiness:** Run `npm ci` before `npm run quality:gate` for package metadata, lockfile or installation changes.
 - **Manual operational check:** `npm run preflight` in an authenticated environment using the pinned Node/npm baseline
 
 ### Scenarios

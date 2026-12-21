@@ -62,7 +62,7 @@ export function renderPolicyHistory({ id, history }, definition) {
     return markdownLink(".", reference, path, fragment);
   });
   const sections = [`## ${id}`];
-  if (current.cases) sections.push(`\`npm run ${definition.script}\``);
+  if (current.cases && definition.script) sections.push(`\`npm run ${definition.script}\``);
   sections.push(renderHistoryTable(history, definition, "."), "Current evidence · " + evidence.join(" · "));
   return sections.join("\n\n");
 }

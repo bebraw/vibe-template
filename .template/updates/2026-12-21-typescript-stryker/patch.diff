@@ -1,0 +1,1354 @@
+diff --git a/.capabilities/browser-static-assets/manifest.json b/.capabilities/browser-static-assets/manifest.json
+index da99e8e..ebc68b4 100644
+--- a/.capabilities/browser-static-assets/manifest.json
++++ b/.capabilities/browser-static-assets/manifest.json
+@@ -5,7 +5,7 @@
+     "dev": {
+       "@playwright/test": "1.66.0",
+       "typescript": "npm:@typescript/typescript6@6.0.2",
+-      "typescript-7": "npm:typescript@7.0.2"
++      "typescript-7": "npm:typescript@7.1.2"
+     }
+   },
+   "scripts": {
+diff --git a/.capabilities/browser-static-assets/recipes/npm.md b/.capabilities/browser-static-assets/recipes/npm.md
+index ba6ca63..c36b110 100644
+--- a/.capabilities/browser-static-assets/recipes/npm.md
++++ b/.capabilities/browser-static-assets/recipes/npm.md
+@@ -5,7 +5,7 @@ This kit uses the target's TypeScript and Playwright toolchain. Reconcile existi
+ If either tool is absent, install the exact versions after approval:
+ 
+ ```bash
+-npm install --save-dev --save-exact typescript@npm:@typescript/typescript6@6.0.2 typescript-7@npm:typescript@7.0.2 @playwright/test@1.66.0
++npm install --save-dev --save-exact typescript@npm:@typescript/typescript6@6.0.2 typescript-7@npm:typescript@7.1.2 @playwright/test@1.66.0
+ ```
+ 
+ ## Package Scripts
+diff --git a/.capabilities/mutation-testing/manifest.json b/.capabilities/mutation-testing/manifest.json
+index 405e3d2..b15d839 100644
+--- a/.capabilities/mutation-testing/manifest.json
++++ b/.capabilities/mutation-testing/manifest.json
+@@ -4,9 +4,9 @@
+   "requires": ["typescript-setup", "quality-gate"],
+   "dependencies": {
+     "dev": {
+-      "@stryker-mutator/core": "10.1.1",
+-      "@stryker-mutator/typescript-checker": "10.1.1",
+-      "@stryker-mutator/vitest-runner": "10.1.1"
++      "@stryker-mutator/core": "10.2.0",
++      "@stryker-mutator/typescript-checker": "10.2.0",
++      "@stryker-mutator/vitest-runner": "10.2.0"
+     },
+     "optionalDev": {
+       "oxmutate": "2.19.6"
+diff --git a/.capabilities/mutation-testing/recipes/npm.md b/.capabilities/mutation-testing/recipes/npm.md
+index 1a3af51..85f4b96 100644
+--- a/.capabilities/mutation-testing/recipes/npm.md
++++ b/.capabilities/mutation-testing/recipes/npm.md
+@@ -9,7 +9,7 @@ Apply `.capabilities/typescript-setup/` and `.capabilities/quality-gate/` first
+ Add the mutation testing dependencies:
+ 
+ ```bash
+-npm install --save-dev --save-exact @stryker-mutator/core@10.1.1 @stryker-mutator/typescript-checker@10.1.1 @stryker-mutator/vitest-runner@10.1.1
++npm install --save-dev --save-exact @stryker-mutator/core@10.2.0 @stryker-mutator/typescript-checker@10.2.0 @stryker-mutator/vitest-runner@10.2.0
+ ```
+ 
+ Add or merge this script:
+diff --git a/.capabilities/typescript-setup/manifest.json b/.capabilities/typescript-setup/manifest.json
+index dc7d768..e1af160 100644
+--- a/.capabilities/typescript-setup/manifest.json
++++ b/.capabilities/typescript-setup/manifest.json
+@@ -5,7 +5,7 @@
+     "dev": {
+       "@types/node": "24.19.5",
+       "typescript": "npm:@typescript/typescript6@6.0.2",
+-      "typescript-7": "npm:typescript@7.0.2"
++      "typescript-7": "npm:typescript@7.1.2"
+     }
+   },
+   "scripts": {
+diff --git a/.capabilities/typescript-setup/recipes/npm.md b/.capabilities/typescript-setup/recipes/npm.md
+index e899571..0481742 100644
+--- a/.capabilities/typescript-setup/recipes/npm.md
++++ b/.capabilities/typescript-setup/recipes/npm.md
+@@ -7,7 +7,7 @@ Apply this recipe when the target repo uses npm.
+ Add the TypeScript dependencies:
+ 
+ ```bash
+-npm install --save-dev --save-exact @types/node@24.19.5 typescript@npm:@typescript/typescript6@6.0.2 typescript-7@npm:typescript@7.0.2
++npm install --save-dev --save-exact @types/node@24.19.5 typescript@npm:@typescript/typescript6@6.0.2 typescript-7@npm:typescript@7.1.2
+ ```
+ 
+ This keeps the TypeScript 6 compatibility package under the canonical
+diff --git a/docs/adrs/implemented/ADR-069-adopt-typescript-7-typechecking.yaml b/docs/adrs/implemented/ADR-069-adopt-typescript-7-typechecking.yaml
+index 6b91415..a965e81 100644
+--- a/docs/adrs/implemented/ADR-069-adopt-typescript-7-typechecking.yaml
++++ b/docs/adrs/implemented/ADR-069-adopt-typescript-7-typechecking.yaml
+@@ -13,12 +13,17 @@ context: |-
+   direct replacement of the `typescript` package would risk breaking mutation
+   testing even if project type checking succeeds.
+ decision: |-
+-  Use TypeScript 7.0.2 for project type checks. Keep the TypeScript 6 compatibility package under the canonical `typescript` dependency name for tools that import the compiler API.
++  Use TypeScript 7 for project type checks. Keep the TypeScript 6 compatibility package under the canonical `typescript` dependency name for tools that import the legacy compiler API.
+ 
+   The dependency layout is:
+ 
+   - `typescript`: `npm:@typescript/typescript6@6.0.2`
+-  - `typescript-7`: `npm:typescript@7.0.2`
++  - `typescript-7`: `npm:typescript@7.1.2`
++
++  TypeScript 7.1 exposes a new API through subpaths such as `typescript/sync`.
++  Stryker 10.2 supports TypeScript 7 during tsconfig preprocessing, but its
++  default checker still imports the legacy API. The browser capability tests
++  also use `ts.transpileModule`.
+ 
+   `npm run typecheck` invokes `node ./node_modules/typescript-7/bin/tsc --noEmit`
+   so the project check runs TypeScript 7 even when npm links `node_modules/.bin/tsc`
+@@ -29,7 +34,7 @@ consequences: |-
+ 
+   - Project type checking uses the faster TypeScript 7 compiler.
+   - Existing tooling that imports `typescript` can keep using the TypeScript 6
+-    API during the 7.0 transition.
++    API during the transition.
+   - The dependency layout matches the migration direction documented by the
+     TypeScript team.
+ 
+diff --git a/docs/development.md b/docs/development.md
+index 7da02d3..dce1034 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -125,9 +125,9 @@ The coverage gate is stricter than the basic test run. `npm run test:coverage` m
+ 
+ Mutation testing uses Stryker with Vitest and the TypeScript checker. `npm run mutation` performs a full mutation run against runtime `src/**/*.ts` files while excluding declarations, unit tests, end-to-end tests, and `src/test-support.ts`. `npm run mutation:incremental` enables Stryker incremental mode so repeated deep local runs can reuse previous mutant results while still producing a complete mutation report. The Vitest runner uses Stryker's per-test coverage analysis and related-test narrowing, so each mutant runs against the tests Stryker can associate with the mutated file instead of blindly rerunning the whole suite. Stryker worker concurrency is set to `50%` so local mutation testing can use parallel workers without assuming a fixed core count or monopolizing a developer machine. The isolated GitHub mutation job overrides this with `--concurrency 100%` to use the runner fully and shorten the workflow critical path. Mutation reports and Stryker incremental data are written under `reports/`, and Stryker's temporary `.stryker-tmp/` sandbox must stay untracked.
+ 
+-The TypeScript setup is generic too. `tsconfig.json` covers repo-level `.ts` files and `src/**/*.ts`, and `npm run typecheck` runs TypeScript 7. During the TypeScript 7.0 transition, `typescript` is intentionally pinned to the `@typescript/typescript6` compatibility package for tools that import the compiler API, while `typescript-7` provides the compiler used by the typecheck script.
++`tsconfig.json` covers repo-level `.ts` files and `src/**/*.ts`. `npm run typecheck` runs TypeScript 7.1.2 through `typescript-7`. Keep `typescript` pinned to `@typescript/typescript6` for Stryker's default checker and the browser kits that use `ts.transpileModule` ([ADR-069](./adrs/implemented/ADR-069-adopt-typescript-7-typechecking.yaml)).
+ 
+-Vitest and its coverage providers are aligned at `5.1.2`; the Room State kit's `@cloudflare/vitest-plugin` `1.11.3` and Stryker Vitest runner `10.1.1` support that major. Keep those packages aligned when updating capability manifests and installation recipes. The Room State kit declares no Containers; plugin `1.11.3` starts any Containers an adopting project configures, as described in the [kit's installation recipe](../.capabilities/room-state/recipes/npm.md). Playwright's package and browser CI image must also move together. A full `npm audit` checks development tooling that the normal shipped-runtime audit omits.
++Vitest and its coverage providers are aligned at `5.1.2`; the Room State kit's `@cloudflare/vitest-plugin` `1.11.3` and Stryker Vitest runner `10.2.0` support that major. Keep those packages aligned when updating capability manifests and installation recipes. The Room State kit declares no Containers; plugin `1.11.3` starts any Containers an adopting project configures, as described in the [kit's installation recipe](../.capabilities/room-state/recipes/npm.md). Playwright's package and browser CI image must also move together. A full `npm audit` checks development tooling that the normal shipped-runtime audit omits.
+ 
+ Oxlint provides the baseline JavaScript and TypeScript correctness lint. `npm run lint` uses Oxlint's default rules, treats warnings as failures, and stays separate from both Prettier formatting and TypeScript project checking. The affected-file guardrail scopes Oxlint to changed JavaScript and TypeScript files during iteration and pre-push checks.
+ 
+diff --git a/package-lock.json b/package-lock.json
+index f1097c3..dd8035c 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -7,9 +7,9 @@
+       "name": "vibe-template",
+       "devDependencies": {
+         "@playwright/test": "1.66.0",
+-        "@stryker-mutator/core": "10.1.1",
+-        "@stryker-mutator/typescript-checker": "10.1.1",
+-        "@stryker-mutator/vitest-runner": "10.1.1",
++        "@stryker-mutator/core": "10.2.0",
++        "@stryker-mutator/typescript-checker": "10.2.0",
++        "@stryker-mutator/vitest-runner": "10.2.0",
+         "@tailwindcss/cli": "4.3.5",
+         "@types/node": "24.19.5",
+         "@vitest/coverage-v8": "5.1.2",
+@@ -25,7 +25,7 @@
+         "run-local-ci": "0.18.1",
+         "tailwindcss": "4.3.5",
+         "typescript": "npm:@typescript/typescript6@6.0.2",
+-        "typescript-7": "npm:typescript@7.0.2",
++        "typescript-7": "npm:typescript@7.1.2",
+         "vitest": "5.1.2",
+         "wrangler": "4.173.1",
+         "yaml": "2.9.1"
+@@ -71,13 +71,13 @@
+       }
+     },
+     "node_modules/@babel/code-frame": {
+-      "version": "8.1.5",
+-      "resolved": "https://registry.npmjs.org/@babel/code-frame/-/code-frame-8.1.5.tgz",
+-      "integrity": "sha512-17l1zOyhEd2QopJWkvr3vhg0r5ocqchm3vGfSYx2ehswZe3TWPwggvv/5YymwNWi5ZXwq/9R/PisbCtQDY9v+A==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/code-frame/-/code-frame-8.1.8.tgz",
++      "integrity": "sha512-hGrKOLATDcAKhbZEZOvVCXmdPaDKNoD415hYBRtZ8uzfDmibQ9kYYOnemmQ/jQMrcocBrZc2cXuSyEjQB3+6nw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/helper-validator-identifier": "^8.1.5",
++        "@babel/helper-validator-identifier": "^8.1.8",
+         "js-tokens": "^10.0.0"
+       },
+       "engines": {
+@@ -175,18 +175,18 @@
+       }
+     },
+     "node_modules/@babel/helper-create-class-features-plugin": {
+-      "version": "8.1.6",
+-      "resolved": "https://registry.npmjs.org/@babel/helper-create-class-features-plugin/-/helper-create-class-features-plugin-8.1.6.tgz",
+-      "integrity": "sha512-shk+UVdNuZqO1doQ3gbknIgQbVgl4SGetgJh/a1uO33ikyKM/yZweER+Vo74+Gxt34AZ/OgjDbcZfWu1EpMllg==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/helper-create-class-features-plugin/-/helper-create-class-features-plugin-8.1.8.tgz",
++      "integrity": "sha512-DgA5BEMIZp7wXCvIKhlq5k9JRn4BfjGsFmxvHoLA0dkwkkl3R6fa7xIvDbNMADAmKiUbkeMYT2G62xnQAgn3jA==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@babel/helper-annotate-as-pure": "^8.1.5",
+-        "@babel/helper-member-expression-to-functions": "^8.1.6",
++        "@babel/helper-member-expression-to-functions": "^8.1.8",
+         "@babel/helper-optimise-call-expression": "^8.1.5",
+         "@babel/helper-replace-supers": "^8.1.5",
+-        "@babel/helper-skip-transparent-expression-wrappers": "^8.1.5",
+-        "@babel/traverse": "^8.1.6",
++        "@babel/helper-skip-transparent-expression-wrappers": "^8.1.8",
++        "@babel/traverse": "^8.1.8",
+         "verkit": "^0.5.0"
+       },
+       "engines": {
+@@ -197,14 +197,14 @@
+       }
+     },
+     "node_modules/@babel/helper-create-class-features-plugin/node_modules/@babel/generator": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.7.tgz",
+-      "integrity": "sha512-BGGMnGRsBUHcsM4Eewvp+h91frMJed7e4naevi08i1DjhvsNbd3HYE/cOYxbk5IJn+cb678CSdoUXzwZaeEPCA==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.9.tgz",
++      "integrity": "sha512-Xifz+mfkJT1FhZ2H5UhimkjQ1vn97uJPaKWL5UQcm7EIHFzIOiO39xuhjAS58oe/nT0xvNs96+B2rbuQ/Ydiqg==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/parser": "^8.1.7",
+-        "@babel/types": "^8.1.6",
++        "@babel/parser": "^8.1.9",
++        "@babel/types": "^8.1.8",
+         "@jridgewell/gen-mapping": "0.4.0-beta.0",
+         "@jridgewell/trace-mapping": "^0.3.31",
+         "@types/jsesc": "^3.0.3",
+@@ -215,13 +215,13 @@
+       }
+     },
+     "node_modules/@babel/helper-create-class-features-plugin/node_modules/@babel/parser": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.7.tgz",
+-      "integrity": "sha512-IeoTsDpexObyay4A7bgKja/7NjfJ1rJiDylxwudtKuNwDB9LTjZfe+KCzqIGVL4hIr6QGAdpPWtiJwZdaivP/Q==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.9.tgz",
++      "integrity": "sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/types": "^8.1.6"
++        "@babel/types": "^8.1.8"
+       },
+       "bin": {
+         "parser": "bin/babel-parser.js"
+@@ -231,18 +231,18 @@
+       }
+     },
+     "node_modules/@babel/helper-create-class-features-plugin/node_modules/@babel/traverse": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.7.tgz",
+-      "integrity": "sha512-JJGX5jD+gImwx9/CeeWQ2xwiGBF+axs6uSsQOxuLuyYJx+v+zo33f6biDfnaSU5wpegcp8j2bIL2Cmw9LX2FXQ==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.8.tgz",
++      "integrity": "sha512-vQWYv4POkUnxVKHzKnpuBdwGkDRo6e1mIwoXEVJFknD1j9cHQ6IMkELzKdwvLAVQwbthDemHYe+HeIGxlHUaFA==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/code-frame": "^8.1.5",
+-        "@babel/generator": "^8.1.7",
++        "@babel/code-frame": "^8.1.8",
++        "@babel/generator": "^8.1.8",
+         "@babel/helper-globals": "^8.1.7",
+-        "@babel/parser": "^8.1.7",
++        "@babel/parser": "^8.1.8",
+         "@babel/template": "^8.1.5",
+-        "@babel/types": "^8.1.6",
++        "@babel/types": "^8.1.8",
+         "obug": "^3.0.0"
+       },
+       "engines": {
+@@ -267,29 +267,29 @@
+       }
+     },
+     "node_modules/@babel/helper-member-expression-to-functions": {
+-      "version": "8.1.6",
+-      "resolved": "https://registry.npmjs.org/@babel/helper-member-expression-to-functions/-/helper-member-expression-to-functions-8.1.6.tgz",
+-      "integrity": "sha512-nc9PLYb1BN5Rbb+f/3Gq5rXehrEK5rUaXyy3pfYmQ7PySPMMQjohBJbZzRGkvVozoMb6Gg0cnxJcgpTfVfHB9g==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/helper-member-expression-to-functions/-/helper-member-expression-to-functions-8.1.8.tgz",
++      "integrity": "sha512-R/UY3uTIpY/7128S+lFZoy7fBHJQpNQ+AZ0oqN6dV3YUGOCy8ClbWs4rfcMLazUH1GspJvyW1N0R6wH2HtlX+w==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/helper-skip-transparent-expression-wrappers": "^8.1.5",
+-        "@babel/traverse": "^8.1.6",
+-        "@babel/types": "^8.1.6"
++        "@babel/helper-skip-transparent-expression-wrappers": "^8.1.8",
++        "@babel/traverse": "^8.1.8",
++        "@babel/types": "^8.1.8"
+       },
+       "engines": {
+         "node": "^22.18.0 || >=24.11.0"
+       }
+     },
+     "node_modules/@babel/helper-member-expression-to-functions/node_modules/@babel/generator": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.7.tgz",
+-      "integrity": "sha512-BGGMnGRsBUHcsM4Eewvp+h91frMJed7e4naevi08i1DjhvsNbd3HYE/cOYxbk5IJn+cb678CSdoUXzwZaeEPCA==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.9.tgz",
++      "integrity": "sha512-Xifz+mfkJT1FhZ2H5UhimkjQ1vn97uJPaKWL5UQcm7EIHFzIOiO39xuhjAS58oe/nT0xvNs96+B2rbuQ/Ydiqg==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/parser": "^8.1.7",
+-        "@babel/types": "^8.1.6",
++        "@babel/parser": "^8.1.9",
++        "@babel/types": "^8.1.8",
+         "@jridgewell/gen-mapping": "0.4.0-beta.0",
+         "@jridgewell/trace-mapping": "^0.3.31",
+         "@types/jsesc": "^3.0.3",
+@@ -300,13 +300,13 @@
+       }
+     },
+     "node_modules/@babel/helper-member-expression-to-functions/node_modules/@babel/parser": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.7.tgz",
+-      "integrity": "sha512-IeoTsDpexObyay4A7bgKja/7NjfJ1rJiDylxwudtKuNwDB9LTjZfe+KCzqIGVL4hIr6QGAdpPWtiJwZdaivP/Q==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.9.tgz",
++      "integrity": "sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/types": "^8.1.6"
++        "@babel/types": "^8.1.8"
+       },
+       "bin": {
+         "parser": "bin/babel-parser.js"
+@@ -316,18 +316,18 @@
+       }
+     },
+     "node_modules/@babel/helper-member-expression-to-functions/node_modules/@babel/traverse": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.7.tgz",
+-      "integrity": "sha512-JJGX5jD+gImwx9/CeeWQ2xwiGBF+axs6uSsQOxuLuyYJx+v+zo33f6biDfnaSU5wpegcp8j2bIL2Cmw9LX2FXQ==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.8.tgz",
++      "integrity": "sha512-vQWYv4POkUnxVKHzKnpuBdwGkDRo6e1mIwoXEVJFknD1j9cHQ6IMkELzKdwvLAVQwbthDemHYe+HeIGxlHUaFA==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/code-frame": "^8.1.5",
+-        "@babel/generator": "^8.1.7",
++        "@babel/code-frame": "^8.1.8",
++        "@babel/generator": "^8.1.8",
+         "@babel/helper-globals": "^8.1.7",
+-        "@babel/parser": "^8.1.7",
++        "@babel/parser": "^8.1.8",
+         "@babel/template": "^8.1.5",
+-        "@babel/types": "^8.1.6",
++        "@babel/types": "^8.1.8",
+         "obug": "^3.0.0"
+       },
+       "engines": {
+@@ -356,14 +356,14 @@
+       }
+     },
+     "node_modules/@babel/helper-module-imports/node_modules/@babel/generator": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.7.tgz",
+-      "integrity": "sha512-BGGMnGRsBUHcsM4Eewvp+h91frMJed7e4naevi08i1DjhvsNbd3HYE/cOYxbk5IJn+cb678CSdoUXzwZaeEPCA==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.9.tgz",
++      "integrity": "sha512-Xifz+mfkJT1FhZ2H5UhimkjQ1vn97uJPaKWL5UQcm7EIHFzIOiO39xuhjAS58oe/nT0xvNs96+B2rbuQ/Ydiqg==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/parser": "^8.1.7",
+-        "@babel/types": "^8.1.6",
++        "@babel/parser": "^8.1.9",
++        "@babel/types": "^8.1.8",
+         "@jridgewell/gen-mapping": "0.4.0-beta.0",
+         "@jridgewell/trace-mapping": "^0.3.31",
+         "@types/jsesc": "^3.0.3",
+@@ -374,13 +374,13 @@
+       }
+     },
+     "node_modules/@babel/helper-module-imports/node_modules/@babel/parser": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.7.tgz",
+-      "integrity": "sha512-IeoTsDpexObyay4A7bgKja/7NjfJ1rJiDylxwudtKuNwDB9LTjZfe+KCzqIGVL4hIr6QGAdpPWtiJwZdaivP/Q==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.9.tgz",
++      "integrity": "sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/types": "^8.1.6"
++        "@babel/types": "^8.1.8"
+       },
+       "bin": {
+         "parser": "bin/babel-parser.js"
+@@ -390,18 +390,18 @@
+       }
+     },
+     "node_modules/@babel/helper-module-imports/node_modules/@babel/traverse": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.7.tgz",
+-      "integrity": "sha512-JJGX5jD+gImwx9/CeeWQ2xwiGBF+axs6uSsQOxuLuyYJx+v+zo33f6biDfnaSU5wpegcp8j2bIL2Cmw9LX2FXQ==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.8.tgz",
++      "integrity": "sha512-vQWYv4POkUnxVKHzKnpuBdwGkDRo6e1mIwoXEVJFknD1j9cHQ6IMkELzKdwvLAVQwbthDemHYe+HeIGxlHUaFA==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/code-frame": "^8.1.5",
+-        "@babel/generator": "^8.1.7",
++        "@babel/code-frame": "^8.1.8",
++        "@babel/generator": "^8.1.8",
+         "@babel/helper-globals": "^8.1.7",
+-        "@babel/parser": "^8.1.7",
++        "@babel/parser": "^8.1.8",
+         "@babel/template": "^8.1.5",
+-        "@babel/types": "^8.1.6",
++        "@babel/types": "^8.1.8",
+         "obug": "^3.0.0"
+       },
+       "engines": {
+@@ -416,15 +416,16 @@
+       "license": "MIT"
+     },
+     "node_modules/@babel/helper-module-transforms": {
+-      "version": "8.1.5",
+-      "resolved": "https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-8.1.5.tgz",
+-      "integrity": "sha512-Z/IHCofKw0oIGQhOrbITycvulSm20KMJbR38MOo+C2vkVIanfMVvhA8hchObBYNCoRIh7mlGvYYLxjBqnT2oUA==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-8.1.8.tgz",
++      "integrity": "sha512-U37AOD9tpy7VmB0VBh/6rLEfrv/3AfT3UN/0AtVP7MVafUoSD+AHGlAXQcYYa28Hvel8RhCs7qAduGHodKEWCg==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@babel/helper-module-imports": "^8.1.5",
+-        "@babel/helper-validator-identifier": "^8.1.5",
+-        "@babel/traverse": "^8.1.5"
++        "@babel/helper-skip-transparent-expression-wrappers": "^8.1.8",
++        "@babel/helper-validator-identifier": "^8.1.8",
++        "@babel/traverse": "^8.1.8"
+       },
+       "engines": {
+         "node": "^22.18.0 || >=24.11.0"
+@@ -434,14 +435,14 @@
+       }
+     },
+     "node_modules/@babel/helper-module-transforms/node_modules/@babel/generator": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.7.tgz",
+-      "integrity": "sha512-BGGMnGRsBUHcsM4Eewvp+h91frMJed7e4naevi08i1DjhvsNbd3HYE/cOYxbk5IJn+cb678CSdoUXzwZaeEPCA==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.9.tgz",
++      "integrity": "sha512-Xifz+mfkJT1FhZ2H5UhimkjQ1vn97uJPaKWL5UQcm7EIHFzIOiO39xuhjAS58oe/nT0xvNs96+B2rbuQ/Ydiqg==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/parser": "^8.1.7",
+-        "@babel/types": "^8.1.6",
++        "@babel/parser": "^8.1.9",
++        "@babel/types": "^8.1.8",
+         "@jridgewell/gen-mapping": "0.4.0-beta.0",
+         "@jridgewell/trace-mapping": "^0.3.31",
+         "@types/jsesc": "^3.0.3",
+@@ -452,13 +453,13 @@
+       }
+     },
+     "node_modules/@babel/helper-module-transforms/node_modules/@babel/parser": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.7.tgz",
+-      "integrity": "sha512-IeoTsDpexObyay4A7bgKja/7NjfJ1rJiDylxwudtKuNwDB9LTjZfe+KCzqIGVL4hIr6QGAdpPWtiJwZdaivP/Q==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.9.tgz",
++      "integrity": "sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/types": "^8.1.6"
++        "@babel/types": "^8.1.8"
+       },
+       "bin": {
+         "parser": "bin/babel-parser.js"
+@@ -468,18 +469,18 @@
+       }
+     },
+     "node_modules/@babel/helper-module-transforms/node_modules/@babel/traverse": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.7.tgz",
+-      "integrity": "sha512-JJGX5jD+gImwx9/CeeWQ2xwiGBF+axs6uSsQOxuLuyYJx+v+zo33f6biDfnaSU5wpegcp8j2bIL2Cmw9LX2FXQ==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.8.tgz",
++      "integrity": "sha512-vQWYv4POkUnxVKHzKnpuBdwGkDRo6e1mIwoXEVJFknD1j9cHQ6IMkELzKdwvLAVQwbthDemHYe+HeIGxlHUaFA==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/code-frame": "^8.1.5",
+-        "@babel/generator": "^8.1.7",
++        "@babel/code-frame": "^8.1.8",
++        "@babel/generator": "^8.1.8",
+         "@babel/helper-globals": "^8.1.7",
+-        "@babel/parser": "^8.1.7",
++        "@babel/parser": "^8.1.8",
+         "@babel/template": "^8.1.5",
+-        "@babel/types": "^8.1.6",
++        "@babel/types": "^8.1.8",
+         "obug": "^3.0.0"
+       },
+       "engines": {
+@@ -538,14 +539,14 @@
+       }
+     },
+     "node_modules/@babel/helper-replace-supers/node_modules/@babel/generator": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.7.tgz",
+-      "integrity": "sha512-BGGMnGRsBUHcsM4Eewvp+h91frMJed7e4naevi08i1DjhvsNbd3HYE/cOYxbk5IJn+cb678CSdoUXzwZaeEPCA==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.9.tgz",
++      "integrity": "sha512-Xifz+mfkJT1FhZ2H5UhimkjQ1vn97uJPaKWL5UQcm7EIHFzIOiO39xuhjAS58oe/nT0xvNs96+B2rbuQ/Ydiqg==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/parser": "^8.1.7",
+-        "@babel/types": "^8.1.6",
++        "@babel/parser": "^8.1.9",
++        "@babel/types": "^8.1.8",
+         "@jridgewell/gen-mapping": "0.4.0-beta.0",
+         "@jridgewell/trace-mapping": "^0.3.31",
+         "@types/jsesc": "^3.0.3",
+@@ -556,13 +557,13 @@
+       }
+     },
+     "node_modules/@babel/helper-replace-supers/node_modules/@babel/parser": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.7.tgz",
+-      "integrity": "sha512-IeoTsDpexObyay4A7bgKja/7NjfJ1rJiDylxwudtKuNwDB9LTjZfe+KCzqIGVL4hIr6QGAdpPWtiJwZdaivP/Q==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.9.tgz",
++      "integrity": "sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/types": "^8.1.6"
++        "@babel/types": "^8.1.8"
+       },
+       "bin": {
+         "parser": "bin/babel-parser.js"
+@@ -572,18 +573,18 @@
+       }
+     },
+     "node_modules/@babel/helper-replace-supers/node_modules/@babel/traverse": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.7.tgz",
+-      "integrity": "sha512-JJGX5jD+gImwx9/CeeWQ2xwiGBF+axs6uSsQOxuLuyYJx+v+zo33f6biDfnaSU5wpegcp8j2bIL2Cmw9LX2FXQ==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.8.tgz",
++      "integrity": "sha512-vQWYv4POkUnxVKHzKnpuBdwGkDRo6e1mIwoXEVJFknD1j9cHQ6IMkELzKdwvLAVQwbthDemHYe+HeIGxlHUaFA==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/code-frame": "^8.1.5",
+-        "@babel/generator": "^8.1.7",
++        "@babel/code-frame": "^8.1.8",
++        "@babel/generator": "^8.1.8",
+         "@babel/helper-globals": "^8.1.7",
+-        "@babel/parser": "^8.1.7",
++        "@babel/parser": "^8.1.8",
+         "@babel/template": "^8.1.5",
+-        "@babel/types": "^8.1.6",
++        "@babel/types": "^8.1.8",
+         "obug": "^3.0.0"
+       },
+       "engines": {
+@@ -598,28 +599,28 @@
+       "license": "MIT"
+     },
+     "node_modules/@babel/helper-skip-transparent-expression-wrappers": {
+-      "version": "8.1.5",
+-      "resolved": "https://registry.npmjs.org/@babel/helper-skip-transparent-expression-wrappers/-/helper-skip-transparent-expression-wrappers-8.1.5.tgz",
+-      "integrity": "sha512-xYWSTUqwlURgTt2Pslm46GaGUzxC3bdQMjqNRvkRtmZrzDU7jz5AOhdMOY6mPgHbb4iegjpJevlWFm87WXtoZw==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/helper-skip-transparent-expression-wrappers/-/helper-skip-transparent-expression-wrappers-8.1.8.tgz",
++      "integrity": "sha512-KZ1AmNfGrP2/HVyAEi83okHN6IjUh+HO90Zvt+CqhZQRBgm6SU3dQ050Ewhic733cXsYEJMvoXRBRponraf4pQ==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/traverse": "^8.1.5",
+-        "@babel/types": "^8.1.5"
++        "@babel/traverse": "^8.1.8",
++        "@babel/types": "^8.1.8"
+       },
+       "engines": {
+         "node": "^22.18.0 || >=24.11.0"
+       }
+     },
+     "node_modules/@babel/helper-skip-transparent-expression-wrappers/node_modules/@babel/generator": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.7.tgz",
+-      "integrity": "sha512-BGGMnGRsBUHcsM4Eewvp+h91frMJed7e4naevi08i1DjhvsNbd3HYE/cOYxbk5IJn+cb678CSdoUXzwZaeEPCA==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-8.1.9.tgz",
++      "integrity": "sha512-Xifz+mfkJT1FhZ2H5UhimkjQ1vn97uJPaKWL5UQcm7EIHFzIOiO39xuhjAS58oe/nT0xvNs96+B2rbuQ/Ydiqg==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/parser": "^8.1.7",
+-        "@babel/types": "^8.1.6",
++        "@babel/parser": "^8.1.9",
++        "@babel/types": "^8.1.8",
+         "@jridgewell/gen-mapping": "0.4.0-beta.0",
+         "@jridgewell/trace-mapping": "^0.3.31",
+         "@types/jsesc": "^3.0.3",
+@@ -630,13 +631,13 @@
+       }
+     },
+     "node_modules/@babel/helper-skip-transparent-expression-wrappers/node_modules/@babel/parser": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.7.tgz",
+-      "integrity": "sha512-IeoTsDpexObyay4A7bgKja/7NjfJ1rJiDylxwudtKuNwDB9LTjZfe+KCzqIGVL4hIr6QGAdpPWtiJwZdaivP/Q==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.9.tgz",
++      "integrity": "sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/types": "^8.1.6"
++        "@babel/types": "^8.1.8"
+       },
+       "bin": {
+         "parser": "bin/babel-parser.js"
+@@ -646,18 +647,18 @@
+       }
+     },
+     "node_modules/@babel/helper-skip-transparent-expression-wrappers/node_modules/@babel/traverse": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.7.tgz",
+-      "integrity": "sha512-JJGX5jD+gImwx9/CeeWQ2xwiGBF+axs6uSsQOxuLuyYJx+v+zo33f6biDfnaSU5wpegcp8j2bIL2Cmw9LX2FXQ==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-8.1.8.tgz",
++      "integrity": "sha512-vQWYv4POkUnxVKHzKnpuBdwGkDRo6e1mIwoXEVJFknD1j9cHQ6IMkELzKdwvLAVQwbthDemHYe+HeIGxlHUaFA==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/code-frame": "^8.1.5",
+-        "@babel/generator": "^8.1.7",
++        "@babel/code-frame": "^8.1.8",
++        "@babel/generator": "^8.1.8",
+         "@babel/helper-globals": "^8.1.7",
+-        "@babel/parser": "^8.1.7",
++        "@babel/parser": "^8.1.8",
+         "@babel/template": "^8.1.5",
+-        "@babel/types": "^8.1.6",
++        "@babel/types": "^8.1.8",
+         "obug": "^3.0.0"
+       },
+       "engines": {
+@@ -672,9 +673,9 @@
+       "license": "MIT"
+     },
+     "node_modules/@babel/helper-string-parser": {
+-      "version": "8.1.5",
+-      "resolved": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-8.1.5.tgz",
+-      "integrity": "sha512-Bum324sUteUXxK0d5sAEyeuXxevfBamn+SmZL6PCD9dn7qq7kjItMBIPl4Eh2lrg/Geuzncz/VSb4gAh5EmDVA==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-8.1.8.tgz",
++      "integrity": "sha512-yChLiSYYpijYyl5NaJLhLMhO6gklmgKBG1BwibczlNPZ1U2PHMbv/y32xaHRabHOYVnicMkJdjRuXz0YrEXrjA==",
+       "dev": true,
+       "license": "MIT",
+       "engines": {
+@@ -682,9 +683,9 @@
+       }
+     },
+     "node_modules/@babel/helper-validator-identifier": {
+-      "version": "8.1.5",
+-      "resolved": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-8.1.5.tgz",
+-      "integrity": "sha512-NRlPW1cWEuh3BRjDsro0vFFjKyqRKP4Xkan1CDcYu5igr4mXgnQ3xjWRTBl7gXyEX3UUvZl1MBbPPdqsTvPflg==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-8.1.8.tgz",
++      "integrity": "sha512-AsMTyD+ItvJOXOuGcAWztopWLgcJ1lm8EJzuaPLRF73jsQoQav09idG8ytLXKVixDZuaaU/x0Udp8+c9ixlj9w==",
+       "dev": true,
+       "license": "MIT",
+       "engines": {
+@@ -702,14 +703,14 @@
+       }
+     },
+     "node_modules/@babel/helpers": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/helpers/-/helpers-8.1.7.tgz",
+-      "integrity": "sha512-WSnQkvkKU8K/SciO987DPknKrtugHtQUr3MW//OwVrETSetqyGpi2phl+R4Urtawha9gjYhF3bRANdGm1ayOEQ==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/helpers/-/helpers-8.1.8.tgz",
++      "integrity": "sha512-X3tVP0Napyf0bR+M0WiaIUldHl6dQrNeu7V0ASxELae48GeW3SKk3WXcHEbUcC7dZxVm951NlkvTxQpTumUsbQ==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@babel/template": "^8.1.5",
+-        "@babel/types": "^8.1.6"
++        "@babel/types": "^8.1.8"
+       },
+       "engines": {
+         "node": "^22.18.0 || >=24.11.0"
+@@ -917,16 +918,16 @@
+       }
+     },
+     "node_modules/@babel/plugin-transform-typescript": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/plugin-transform-typescript/-/plugin-transform-typescript-8.1.7.tgz",
+-      "integrity": "sha512-Ikq9be/AyxF6LyP96dGUqntBHBY75rsyw21MHeNe71gu7YI2Z6MnGWISzsABS/rmadOjkYOUohUtIuR0Ei98JQ==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/plugin-transform-typescript/-/plugin-transform-typescript-8.1.8.tgz",
++      "integrity": "sha512-qpwuUll3SnsKZL85pL4iuRfXNTRYZ7qbX1/Uc3OYyhcRQ0FlRp+0FbNRisSW7mceiHxtg0rIZkYhDgEV7kGBjw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "@babel/helper-annotate-as-pure": "^8.1.5",
+-        "@babel/helper-create-class-features-plugin": "^8.1.6",
++        "@babel/helper-create-class-features-plugin": "^8.1.8",
+         "@babel/helper-plugin-utils": "^8.1.5",
+-        "@babel/helper-skip-transparent-expression-wrappers": "^8.1.5",
++        "@babel/helper-skip-transparent-expression-wrappers": "^8.1.8",
+         "@babel/plugin-syntax-typescript": "^8.1.5"
+       },
+       "engines": {
+@@ -992,13 +993,13 @@
+       }
+     },
+     "node_modules/@babel/template/node_modules/@babel/parser": {
+-      "version": "8.1.7",
+-      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.7.tgz",
+-      "integrity": "sha512-IeoTsDpexObyay4A7bgKja/7NjfJ1rJiDylxwudtKuNwDB9LTjZfe+KCzqIGVL4hIr6QGAdpPWtiJwZdaivP/Q==",
++      "version": "8.1.9",
++      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.9.tgz",
++      "integrity": "sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/types": "^8.1.6"
++        "@babel/types": "^8.1.8"
+       },
+       "bin": {
+         "parser": "bin/babel-parser.js"
+@@ -1027,14 +1028,14 @@
+       }
+     },
+     "node_modules/@babel/types": {
+-      "version": "8.1.6",
+-      "resolved": "https://registry.npmjs.org/@babel/types/-/types-8.1.6.tgz",
+-      "integrity": "sha512-lEAb30uuZWs3Ws32qKeh6nWBFz5j9z+Ek8U64bNGkK1VDfd262tjPEFd6c11N9nHFvFGEnAEDTgYcM5VV+AQdA==",
++      "version": "8.1.8",
++      "resolved": "https://registry.npmjs.org/@babel/types/-/types-8.1.8.tgz",
++      "integrity": "sha512-w3mTVpalNxUkJYefGAdlRZv+58cxy/DbyR1/78a98hZosWRkGxWGy4Kj4kuMxB0N25vOrKo26G1TU4N+43Loqw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@babel/helper-string-parser": "^8.1.5",
+-        "@babel/helper-validator-identifier": "^8.1.5"
++        "@babel/helper-string-parser": "^8.1.8",
++        "@babel/helper-validator-identifier": "^8.1.8"
+       },
+       "engines": {
+         "node": "^22.18.0 || >=24.11.0"
+@@ -4504,9 +4505,9 @@
+       "license": "CC0-1.0"
+     },
+     "node_modules/@stryker-mutator/api": {
+-      "version": "10.1.1",
+-      "resolved": "https://registry.npmjs.org/@stryker-mutator/api/-/api-10.1.1.tgz",
+-      "integrity": "sha512-3s/ECsrD1Tf1WEB7amBk0HxjN7zgkabKvmqnI2C831rTNszJ6o2HoV9PVxtElDEWxb2+t4iavK5x25G+DTUOUA==",
++      "version": "10.2.0",
++      "resolved": "https://registry.npmjs.org/@stryker-mutator/api/-/api-10.2.0.tgz",
++      "integrity": "sha512-Yx2Ypy24tOrs2zbsAf0YZ2IzXliZLa9ujZvUSi/66u2SqwZaLz9mwD9vKMm2RaOWESqvz06af/uDPYHpTN694w==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "dependencies": {
+@@ -4520,16 +4521,16 @@
+       }
+     },
+     "node_modules/@stryker-mutator/core": {
+-      "version": "10.1.1",
+-      "resolved": "https://registry.npmjs.org/@stryker-mutator/core/-/core-10.1.1.tgz",
+-      "integrity": "sha512-4xJAOCw9utJMLyrTk9gINi434tBxnyuwt8lU/InyoKagKd2/zh/2ui7ncWoD0qZeJrxClYzblg8iUh5ewBAB3Q==",
++      "version": "10.2.0",
++      "resolved": "https://registry.npmjs.org/@stryker-mutator/core/-/core-10.2.0.tgz",
++      "integrity": "sha512-FvvSY6v7E8fDAJVpKy1AToK/gDP7NHV1hihkNoBhpbg9+mXfx/dgMz7jXo9CUQCk2Kc5cm4CKR4MpXCGJPvMXA==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "dependencies": {
+         "@inquirer/prompts": "^8.0.0",
+-        "@stryker-mutator/api": "10.1.1",
+-        "@stryker-mutator/instrumenter": "10.1.1",
+-        "@stryker-mutator/util": "10.1.1",
++        "@stryker-mutator/api": "10.2.0",
++        "@stryker-mutator/instrumenter": "10.2.0",
++        "@stryker-mutator/util": "10.2.0",
+         "ajv": "~8.20.0",
+         "chalk": "~5.6.0",
+         "commander": "~14.0.0",
+@@ -4537,6 +4538,7 @@
+         "emoji-regex": "~10.6.0",
+         "execa": "~9.6.0",
+         "json-rpc-2.0": "^1.7.0",
++        "jsonc-parser": "^3.3.1",
+         "lodash.groupby": "~4.6.0",
+         "minimatch": "~10.2.4",
+         "mutation-server-protocol": "~0.4.0",
+@@ -4561,9 +4563,9 @@
+       }
+     },
+     "node_modules/@stryker-mutator/instrumenter": {
+-      "version": "10.1.1",
+-      "resolved": "https://registry.npmjs.org/@stryker-mutator/instrumenter/-/instrumenter-10.1.1.tgz",
+-      "integrity": "sha512-Vyude2i8LhDciLV1q6J55KtdA7gZpRuMfZcBcmWV6hLHAvWocoPKnCKc5BlZt1mwGWkX3Olc0457I7Ue6F1WEg==",
++      "version": "10.2.0",
++      "resolved": "https://registry.npmjs.org/@stryker-mutator/instrumenter/-/instrumenter-10.2.0.tgz",
++      "integrity": "sha512-GA2efjjrPL+Yh42ZJhP9Zo6vCLI9YHtY8tZEPs+4oBrL+wNu1ZA41gsl63o6FImDaBjUELMbIj7SM9haXPANXw==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "dependencies": {
+@@ -4575,8 +4577,8 @@
+         "@babel/preset-react": "~8.0.0",
+         "@babel/preset-typescript": "~8.0.0",
+         "@babel/traverse": "~8.0.4",
+-        "@stryker-mutator/api": "10.1.1",
+-        "@stryker-mutator/util": "10.1.1",
++        "@stryker-mutator/api": "10.2.0",
++        "@stryker-mutator/util": "10.2.0",
+         "angular-html-parser": "~10.11.0",
+         "semver": "~7.8.0",
+         "tslib": "2.8.1",
+@@ -4587,40 +4589,40 @@
+       }
+     },
+     "node_modules/@stryker-mutator/typescript-checker": {
+-      "version": "10.1.1",
+-      "resolved": "https://registry.npmjs.org/@stryker-mutator/typescript-checker/-/typescript-checker-10.1.1.tgz",
+-      "integrity": "sha512-Tgsqu+bYPS10jzvRHKXdLTuGEyma1sjJ8lKqqtU+sylqbpYznz41YiBflQaE61UEeutXAIbENrb06GkImWOJ0A==",
++      "version": "10.2.0",
++      "resolved": "https://registry.npmjs.org/@stryker-mutator/typescript-checker/-/typescript-checker-10.2.0.tgz",
++      "integrity": "sha512-/RWgSGpZo1GdsQUltNLcHx3dicAFQ5hrx6uhHqQGkUvGPlm6tSk9TU6H3RjPRwL4VEFdvXGxVpU61Y71F8+KKA==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "dependencies": {
+-        "@stryker-mutator/api": "10.1.1",
+-        "@stryker-mutator/util": "10.1.1",
++        "@stryker-mutator/api": "10.2.0",
++        "@stryker-mutator/util": "10.2.0",
+         "semver": "~7.8.0"
+       },
+       "engines": {
+         "node": ">=22.0.0"
+       },
+       "peerDependencies": {
+-        "@stryker-mutator/core": "10.1.1",
++        "@stryker-mutator/core": "10.2.0",
+         "typescript": ">=3.6"
+       }
+     },
+     "node_modules/@stryker-mutator/util": {
+-      "version": "10.1.1",
+-      "resolved": "https://registry.npmjs.org/@stryker-mutator/util/-/util-10.1.1.tgz",
+-      "integrity": "sha512-Z0zDzsmhoSykE1gT3DvD1knFxySgNMfBlpSSs1j87kWvjEMfeMqfLOk0bqEPRg/rTFIUNSEXLZapxePUhZmfZA==",
++      "version": "10.2.0",
++      "resolved": "https://registry.npmjs.org/@stryker-mutator/util/-/util-10.2.0.tgz",
++      "integrity": "sha512-qO4brQ7IlXiQSBSh6hF9NRdNJ9jwBI4dX5+QS4Qq5DhXoMcW/2GWcEBMWHlEUzw4lcIR/lr7H4+8XQikymaOsg==",
+       "dev": true,
+       "license": "Apache-2.0"
+     },
+     "node_modules/@stryker-mutator/vitest-runner": {
+-      "version": "10.1.1",
+-      "resolved": "https://registry.npmjs.org/@stryker-mutator/vitest-runner/-/vitest-runner-10.1.1.tgz",
+-      "integrity": "sha512-w/OmNt1vHD4Yeacy8Rxhl2Ue/9l662iyOW8XxM4rc9huixF6IySHW3cvhTs8JnMvG9tG7vS7ZZ52wUXx7xy1IQ==",
++      "version": "10.2.0",
++      "resolved": "https://registry.npmjs.org/@stryker-mutator/vitest-runner/-/vitest-runner-10.2.0.tgz",
++      "integrity": "sha512-SXQjy/nezu9W2bn6DszXuU6JMQYBLHs2w2l5T+JEkWjXyjYnkTPwqmGTuo6iyBNdfMxIEU3L4mLhiRzZpBmGLQ==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "dependencies": {
+-        "@stryker-mutator/api": "10.1.1",
+-        "@stryker-mutator/util": "10.1.1",
++        "@stryker-mutator/api": "10.2.0",
++        "@stryker-mutator/util": "10.2.0",
+         "semver": "^7.7.4",
+         "tslib": "~2.8.0"
+       },
+@@ -4628,7 +4630,7 @@
+         "node": ">=22.0.0"
+       },
+       "peerDependencies": {
+-        "@stryker-mutator/core": "10.1.1",
++        "@stryker-mutator/core": "10.2.0",
+         "vitest": ">=2.0.0"
+       }
+     },
+@@ -5089,9 +5091,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-aix-ppc64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-aix-ppc64/-/typescript-aix-ppc64-7.0.2.tgz",
+-      "integrity": "sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-aix-ppc64/-/typescript-aix-ppc64-7.1.2.tgz",
++      "integrity": "sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==",
+       "cpu": [
+         "ppc64"
+       ],
+@@ -5105,10 +5107,27 @@
+         "node": ">=16.20.0"
+       }
+     },
++    "node_modules/@typescript/typescript-android-arm64": {
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-android-arm64/-/typescript-android-arm64-7.1.2.tgz",
++      "integrity": "sha512-n2PyVOnlJtU4vqVxi2U3DknIcKjuGwGgXBiOjo3UOmF2isK3a14iZGTeNBjUZSGcmaU2t8OBuEXOtq3oPv5Iqw==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "android"
++      ],
++      "engines": {
++        "node": ">=16.20.0"
++      }
++    },
+     "node_modules/@typescript/typescript-darwin-arm64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-7.0.2.tgz",
+-      "integrity": "sha512-gowzar9MwS/aRWp6f3a4KUqzRjAZjOsmGNCM6LcTgXum+dBfgsBVMN+AgvOCCbguXyick6LJhpBszxMebJ8syA==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-7.1.2.tgz",
++      "integrity": "sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -5123,9 +5142,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-darwin-x64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-darwin-x64/-/typescript-darwin-x64-7.0.2.tgz",
+-      "integrity": "sha512-SZ9xZInqApNlNGc9s0W1VSsktYSOe9cFqNOIqmN1Gs8SmkjKZYFt017G4VwPxASInODuAdbTW7sXiFUf893RgA==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-darwin-x64/-/typescript-darwin-x64-7.1.2.tgz",
++      "integrity": "sha512-M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q==",
+       "cpu": [
+         "x64"
+       ],
+@@ -5140,9 +5159,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-freebsd-arm64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-freebsd-arm64/-/typescript-freebsd-arm64-7.0.2.tgz",
+-      "integrity": "sha512-W5NH4y/J0plIIS5b2xvTEkU7JFxyqdMAOgf+Ilhl0vHQXKO5dZoxd+C/jEtq56c4F3wk71RB4BMRQ2XdI+bwYQ==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-freebsd-arm64/-/typescript-freebsd-arm64-7.1.2.tgz",
++      "integrity": "sha512-HwXqnoIqGZw5Tqkg6rErOfs2LSsvQDJ1+QwoPVVVlS5UI9mUIc0/h+yAO6guvSn4gg9RqfcvxP2kcIIV4CxGGw==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -5157,9 +5176,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-freebsd-x64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-freebsd-x64/-/typescript-freebsd-x64-7.0.2.tgz",
+-      "integrity": "sha512-UMGDx5sTpzNw3WiPebH7l90IWfJggEd+egHt/q6p7/Cm3zqoV7VxkGXt+3DxPIw8CcmvAB0j3sVVfbhX+M4Tpw==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-freebsd-x64/-/typescript-freebsd-x64-7.1.2.tgz",
++      "integrity": "sha512-rrb0b6dPAgqvLCu6/dz7+urwmnikpWlbo7f75GjZTL1yZzM0KTiDH3o+2uKorWW0U2+EoUHnzDxMKKWOFXB/0A==",
+       "cpu": [
+         "x64"
+       ],
+@@ -5174,9 +5193,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-linux-arm": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-arm/-/typescript-linux-arm-7.0.2.tgz",
+-      "integrity": "sha512-gffT3xPz9sR7j/YJExkyPntrI0P2EP9XbOyWzth2/Gs0RstK+90RBcO0ncXoXy/beYll1SXw846Nf2zdnEz0QQ==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-arm/-/typescript-linux-arm-7.1.2.tgz",
++      "integrity": "sha512-FyanH4+/SarhqHEKDgTEObfKxoIWAlyMCwU37gAoZY9S3Fz6IOttqXQzL4QWac2hGZglbLw8RWyNiDcU9gGO0Q==",
+       "cpu": [
+         "arm"
+       ],
+@@ -5191,9 +5210,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-linux-arm64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-arm64/-/typescript-linux-arm64-7.0.2.tgz",
+-      "integrity": "sha512-Qh4eU4/y3yDjnfjjyPYihMj5/ODIlmt+Bzu17OI+fiSRDW57QmU5SiN63exPRNJPKUzcc1INa1NXdrJ+MqHjUQ==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-arm64/-/typescript-linux-arm64-7.1.2.tgz",
++      "integrity": "sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -5208,9 +5227,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-linux-loong64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-loong64/-/typescript-linux-loong64-7.0.2.tgz",
+-      "integrity": "sha512-uEHck9i8hoAzXPiYRib1O7miOnz23SxIeVl6F4LXox+qov1K35jHcEW6VHKvZI+pyvl7fZEP4MCU5LYvIq1GuQ==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-loong64/-/typescript-linux-loong64-7.1.2.tgz",
++      "integrity": "sha512-0KSGwfqibTsLMvWZ7Y7jqZNeGYLpi8ckcbW9Ucm9/nuyIrbo305TcQcpDw0Cr+Mq5+LNnCLyYBjAsqtOb9q13w==",
+       "cpu": [
+         "loong64"
+       ],
+@@ -5225,9 +5244,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-linux-mips64el": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-mips64el/-/typescript-linux-mips64el-7.0.2.tgz",
+-      "integrity": "sha512-R4KvAMnE43W5Qeqb0Ly56O3mWMWIAgsMyz36DCaycd5nbg/9kzm0liw3JocfRqyJY0KPmzFjbswozXyW0DnIYA==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-mips64el/-/typescript-linux-mips64el-7.1.2.tgz",
++      "integrity": "sha512-XOOBsphHfdsTli6N7YE7NjkEVimdEABnlM1uebgI7nkmPJfJNjWcx9+y90UnKL/vY6w84XriVtClZySTb4VUTQ==",
+       "cpu": [
+         "mips64el"
+       ],
+@@ -5242,9 +5261,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-linux-ppc64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-ppc64/-/typescript-linux-ppc64-7.0.2.tgz",
+-      "integrity": "sha512-DORx5b3sd/4S7eayxm4FQv+A7CrkUIGRaHiwI8oiHTAI1fAPWhF4J0vAlkC8biAlHSVVwxMQ3tjZ2/DVbnQiiA==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-ppc64/-/typescript-linux-ppc64-7.1.2.tgz",
++      "integrity": "sha512-39qp4v0NxL4XMmTpFks6IMSgsDmJnXKXCF7X/QQav3saRdETDIqd2CVN+z3zr/h9xywlwSt3/d+Wf7lmcn3Yow==",
+       "cpu": [
+         "ppc64"
+       ],
+@@ -5259,9 +5278,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-linux-riscv64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-riscv64/-/typescript-linux-riscv64-7.0.2.tgz",
+-      "integrity": "sha512-wf0jqEDOjrPRnKwYRyyJDRo11KMbvMFrU+q4zqKyChODBzvlkbhNQfKvLxQCcwTpdDaXSHZTVuh0JoCrKCUMHQ==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-riscv64/-/typescript-linux-riscv64-7.1.2.tgz",
++      "integrity": "sha512-DLoZiLLG20x0PijSJ6dNzxrrzyTNRSzxg5tJQitP1kUp7noNuaZgVR2LGBnv0/wZQzvTNJZZ1JY5Accsu5GLXQ==",
+       "cpu": [
+         "riscv64"
+       ],
+@@ -5276,9 +5295,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-linux-s390x": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-s390x/-/typescript-linux-s390x-7.0.2.tgz",
+-      "integrity": "sha512-IkwJc3L7yhytWd/ewjyxNDfOmswCm9GWMJT/ue/dU4aZNbwZeYAetq42VyLmsmSjvoX7z74X6ZaYCtzAr0EuGw==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-s390x/-/typescript-linux-s390x-7.1.2.tgz",
++      "integrity": "sha512-QM2qw0r6ipAknjGP+MAudLz8A6AWOy+Omy0MI7sFGRfP4XqcHOStZLS4IQa24wyfB6IilEo0jBnEcBpmIcRwyQ==",
+       "cpu": [
+         "s390x"
+       ],
+@@ -5293,9 +5312,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-linux-x64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-7.0.2.tgz",
+-      "integrity": "sha512-EYdf2cNg7rgCWJnxCdJ+F3V39O8ihb37eHAu1LK8oAFizgTQbPOK7zHHXbPt8rX24COqODXeI3sIf0fCXG7H/A==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-7.1.2.tgz",
++      "integrity": "sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==",
+       "cpu": [
+         "x64"
+       ],
+@@ -5310,9 +5329,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-netbsd-arm64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-netbsd-arm64/-/typescript-netbsd-arm64-7.0.2.tgz",
+-      "integrity": "sha512-+polYF4MF04aPpO5FTkHran9yUQDSXqy5GiSDKpsll5jy3l3+g9QLhpf39T+ePtefhXLOGrLl0QIjkQP6VnelA==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-netbsd-arm64/-/typescript-netbsd-arm64-7.1.2.tgz",
++      "integrity": "sha512-SIdelBM3Ez7gnKRKX7E+G3amRZxOfFOXNBG1+ctQ2o1WwXu1xv9vFUJZMNtEphmAA+X/kn1qMICra3Ere6xnBw==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -5327,9 +5346,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-netbsd-x64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-netbsd-x64/-/typescript-netbsd-x64-7.0.2.tgz",
+-      "integrity": "sha512-8YIT0EHM/3dq10ZOVF/A7pc/YSMtbcecct4rWtexrnSCHOPcpC2KTLXfTCR6vDpnSiY12heNb1GiN/wu+T/FyA==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-netbsd-x64/-/typescript-netbsd-x64-7.1.2.tgz",
++      "integrity": "sha512-2ARc0RcV2C4ZMk5IGY2F7CwxQG109haDqKhW/ipjcqwcpirBA6Hsco80Fd1BEmEsEZZxRCNRsOTYDmry4hmvjg==",
+       "cpu": [
+         "x64"
+       ],
+@@ -5344,9 +5363,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-openbsd-arm64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-openbsd-arm64/-/typescript-openbsd-arm64-7.0.2.tgz",
+-      "integrity": "sha512-APT8+ClYnuYm1u9+kgGXoMj2VzWzcymwh2gNSQVySHfkRDGOTVkoWLjCmOQSaO+PoqQ57B0flRp9SA+7GnnkzQ==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-openbsd-arm64/-/typescript-openbsd-arm64-7.1.2.tgz",
++      "integrity": "sha512-7jGJg4ONS55EDZ1XM9NjAh8KMzs12d8Z5D9fNmXZCENUV9w9DsbTi6+tuJkZz+duv/2qwG4DN/uAjl/Hjld/mw==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -5361,9 +5380,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-openbsd-x64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-openbsd-x64/-/typescript-openbsd-x64-7.0.2.tgz",
+-      "integrity": "sha512-yX7s+Q0Dln0Dt9tEzZsAjXXR/+ytBM7AlglaqyeMPxQszJ1JhlJdZ6jLA+IzldHtflX81em7lDao1xXu+aRRkg==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-openbsd-x64/-/typescript-openbsd-x64-7.1.2.tgz",
++      "integrity": "sha512-9eVxgWWbFYKitj1QdWooGuGtkRi9/G0voRkavzDSofnCeKk66fGTRnpl77JoeQvrQURQu2NdbE6W+1giO6Mpnw==",
+       "cpu": [
+         "x64"
+       ],
+@@ -5378,9 +5397,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-sunos-x64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-sunos-x64/-/typescript-sunos-x64-7.0.2.tgz",
+-      "integrity": "sha512-dLJDGaLZ1D4HPQn62u1n8mBDkJREwMsAkCdkwd4Ieqw+x3TUyTsqY0YiBCtE6H6OzzgGk3iuZ3vFWRS+E8/d1g==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-sunos-x64/-/typescript-sunos-x64-7.1.2.tgz",
++      "integrity": "sha512-o38jupUDH8Q+JE1i8CKZU4Qo54LTmpwXec0zajQ9L/hxSR/C/9NRYWa1oTM5KOBIAiPKThx5zCWNs0UNEfIeLg==",
+       "cpu": [
+         "x64"
+       ],
+@@ -5395,9 +5414,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-win32-arm64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-win32-arm64/-/typescript-win32-arm64-7.0.2.tgz",
+-      "integrity": "sha512-Gyl1Vy6OsWesLzmq+EP0Fb7b4Nid5232AvcA2SFcdYreldpNtYFFofPjnt62y9hQy7VTaZp65ICJjuAQRaVcIQ==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-win32-arm64/-/typescript-win32-arm64-7.1.2.tgz",
++      "integrity": "sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==",
+       "cpu": [
+         "arm64"
+       ],
+@@ -5412,9 +5431,9 @@
+       }
+     },
+     "node_modules/@typescript/typescript-win32-x64": {
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/@typescript/typescript-win32-x64/-/typescript-win32-x64-7.0.2.tgz",
+-      "integrity": "sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/@typescript/typescript-win32-x64/-/typescript-win32-x64-7.1.2.tgz",
++      "integrity": "sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==",
+       "cpu": [
+         "x64"
+       ],
+@@ -5696,9 +5715,9 @@
+       "license": "MIT"
+     },
+     "node_modules/baseline-browser-mapping": {
+-      "version": "2.11.44",
+-      "resolved": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.44.tgz",
+-      "integrity": "sha512-PLpJYAY52EQ4M5wQLvf3P4xUN5YkMKgvSj4blxNwUphH7AqgHzXSscLg1xGVHJp0Q7bWAONvTQ8NjUo3R5ERIw==",
++      "version": "2.11.46",
++      "resolved": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.46.tgz",
++      "integrity": "sha512-Jk24mGVzPSBapc3c6BQYCfVl0utM/TSF2m45rv7N751py9N6Xyfu+gDyAXEUxxREstjLmpCgHq4ucYuQaP9BQQ==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "bin": {
+@@ -5782,9 +5801,9 @@
+       }
+     },
+     "node_modules/browserslist": {
+-      "version": "4.29.6",
+-      "resolved": "https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz",
+-      "integrity": "sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==",
++      "version": "4.30.0",
++      "resolved": "https://registry.npmjs.org/browserslist/-/browserslist-4.30.0.tgz",
++      "integrity": "sha512-t4ozzUM4hG9tl8A7aKwCVFmXBSbKDkYeduivsnuYQ50ZremInN4uYkxAq4AnwqLxOp03cC4cMf3Dl2VkCxOUEQ==",
+       "dev": true,
+       "funding": [
+         {
+@@ -5802,10 +5821,10 @@
+       ],
+       "license": "MIT",
+       "dependencies": {
+-        "baseline-browser-mapping": "^2.11.37",
+-        "caniuse-lite": "^1.0.30001826",
+-        "electron-to-chromium": "^1.5.486",
+-        "node-releases": "^2.0.64",
++        "baseline-browser-mapping": "^2.11.45",
++        "caniuse-lite": "^1.0.30001835",
++        "electron-to-chromium": "^1.5.513",
++        "node-releases": "^2.0.70",
+         "update-browserslist-db": "^1.4.0"
+       },
+       "bin": {
+@@ -5912,9 +5931,9 @@
+       }
+     },
+     "node_modules/caniuse-lite": {
+-      "version": "1.0.30001833",
+-      "resolved": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001833.tgz",
+-      "integrity": "sha512-XJcnnYFV24XmwtjzSWuL0kXxIzVT7o7V3FQevoF/jfMn4AYLhr3FGXAzUwyS82mXyVW6X9i9rb4SgB/jUPPYFA==",
++      "version": "1.0.30001835",
++      "resolved": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001835.tgz",
++      "integrity": "sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==",
+       "dev": true,
+       "funding": [
+         {
+@@ -6442,9 +6461,9 @@
+       "license": "MIT"
+     },
+     "node_modules/electron-to-chromium": {
+-      "version": "1.5.506",
+-      "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.506.tgz",
+-      "integrity": "sha512-JhFskueBono6E/zOUXtRaCigBZ/jMcHXk5xhm3yIoQxTTSjmtff89uj8JbI7xUxRYuTJ5FhArUlfqF1MkD+wjw==",
++      "version": "1.5.513",
++      "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.513.tgz",
++      "integrity": "sha512-JVZ/CPo464h3W7kSoNzxEa4ddkBcHN+7g7Fb0TggXL/pWBDrAVqs01AH3eYrvUIsRxARl05Y2C42QYVVqFgYvA==",
+       "dev": true,
+       "license": "ISC"
+     },
+@@ -7388,6 +7407,13 @@
+         "node": ">=6"
+       }
+     },
++    "node_modules/jsonc-parser": {
++      "version": "3.3.1",
++      "resolved": "https://registry.npmjs.org/jsonc-parser/-/jsonc-parser-3.3.1.tgz",
++      "integrity": "sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/kleur": {
+       "version": "4.1.5",
+       "resolved": "https://registry.npmjs.org/kleur/-/kleur-4.1.5.tgz",
+@@ -8139,9 +8165,9 @@
+       }
+     },
+     "node_modules/node-releases": {
+-      "version": "2.0.69",
+-      "resolved": "https://registry.npmjs.org/node-releases/-/node-releases-2.0.69.tgz",
+-      "integrity": "sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==",
++      "version": "2.0.70",
++      "resolved": "https://registry.npmjs.org/node-releases/-/node-releases-2.0.70.tgz",
++      "integrity": "sha512-y/7KPRPlbPTIQqq+nXYiP3FPcnKP/9jGrMDENgjy72T2S6XhtnSjry0wbQhi7h/CR5BuR5Q4gN7zURnq9BEWIA==",
+       "dev": true,
+       "license": "MIT",
+       "engines": {
+@@ -9423,9 +9449,9 @@
+     },
+     "node_modules/typescript-7": {
+       "name": "typescript",
+-      "version": "7.0.2",
+-      "resolved": "https://registry.npmjs.org/typescript/-/typescript-7.0.2.tgz",
+-      "integrity": "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==",
++      "version": "7.1.2",
++      "resolved": "https://registry.npmjs.org/typescript/-/typescript-7.1.2.tgz",
++      "integrity": "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==",
+       "dev": true,
+       "license": "Apache-2.0",
+       "bin": {
+@@ -9435,26 +9461,27 @@
+         "node": ">=16.20.0"
+       },
+       "optionalDependencies": {
+-        "@typescript/typescript-aix-ppc64": "7.0.2",
+-        "@typescript/typescript-darwin-arm64": "7.0.2",
+-        "@typescript/typescript-darwin-x64": "7.0.2",
+-        "@typescript/typescript-freebsd-arm64": "7.0.2",
+-        "@typescript/typescript-freebsd-x64": "7.0.2",
+-        "@typescript/typescript-linux-arm": "7.0.2",
+-        "@typescript/typescript-linux-arm64": "7.0.2",
+-        "@typescript/typescript-linux-loong64": "7.0.2",
+-        "@typescript/typescript-linux-mips64el": "7.0.2",
+-        "@typescript/typescript-linux-ppc64": "7.0.2",
+-        "@typescript/typescript-linux-riscv64": "7.0.2",
+-        "@typescript/typescript-linux-s390x": "7.0.2",
+-        "@typescript/typescript-linux-x64": "7.0.2",
+-        "@typescript/typescript-netbsd-arm64": "7.0.2",
+-        "@typescript/typescript-netbsd-x64": "7.0.2",
+-        "@typescript/typescript-openbsd-arm64": "7.0.2",
+-        "@typescript/typescript-openbsd-x64": "7.0.2",
+-        "@typescript/typescript-sunos-x64": "7.0.2",
+-        "@typescript/typescript-win32-arm64": "7.0.2",
+-        "@typescript/typescript-win32-x64": "7.0.2"
++        "@typescript/typescript-aix-ppc64": "7.1.2",
++        "@typescript/typescript-android-arm64": "7.1.2",
++        "@typescript/typescript-darwin-arm64": "7.1.2",
++        "@typescript/typescript-darwin-x64": "7.1.2",
++        "@typescript/typescript-freebsd-arm64": "7.1.2",
++        "@typescript/typescript-freebsd-x64": "7.1.2",
++        "@typescript/typescript-linux-arm": "7.1.2",
++        "@typescript/typescript-linux-arm64": "7.1.2",
++        "@typescript/typescript-linux-loong64": "7.1.2",
++        "@typescript/typescript-linux-mips64el": "7.1.2",
++        "@typescript/typescript-linux-ppc64": "7.1.2",
++        "@typescript/typescript-linux-riscv64": "7.1.2",
++        "@typescript/typescript-linux-s390x": "7.1.2",
++        "@typescript/typescript-linux-x64": "7.1.2",
++        "@typescript/typescript-netbsd-arm64": "7.1.2",
++        "@typescript/typescript-netbsd-x64": "7.1.2",
++        "@typescript/typescript-openbsd-arm64": "7.1.2",
++        "@typescript/typescript-openbsd-x64": "7.1.2",
++        "@typescript/typescript-sunos-x64": "7.1.2",
++        "@typescript/typescript-win32-arm64": "7.1.2",
++        "@typescript/typescript-win32-x64": "7.1.2"
+       }
+     },
+     "node_modules/underscore": {
+diff --git a/package.json b/package.json
+index 61ff4c2..778571c 100644
+--- a/package.json
++++ b/package.json
+@@ -60,9 +60,9 @@
+   },
+   "devDependencies": {
+     "@playwright/test": "1.66.0",
+-    "@stryker-mutator/core": "10.1.1",
+-    "@stryker-mutator/typescript-checker": "10.1.1",
+-    "@stryker-mutator/vitest-runner": "10.1.1",
++    "@stryker-mutator/core": "10.2.0",
++    "@stryker-mutator/typescript-checker": "10.2.0",
++    "@stryker-mutator/vitest-runner": "10.2.0",
+     "@tailwindcss/cli": "4.3.5",
+     "@types/node": "24.19.5",
+     "@vitest/coverage-v8": "5.1.2",
+@@ -78,7 +78,7 @@
+     "run-local-ci": "0.18.1",
+     "tailwindcss": "4.3.5",
+     "typescript": "npm:@typescript/typescript6@6.0.2",
+-    "typescript-7": "npm:typescript@7.0.2",
++    "typescript-7": "npm:typescript@7.1.2",
+     "vitest": "5.1.2",
+     "wrangler": "4.173.1",
+     "yaml": "2.9.1"
+diff --git a/specs/quality-gate/spec.md b/specs/quality-gate/spec.md
+index 6a16990..e7d88ca 100644
+--- a/specs/quality-gate/spec.md
++++ b/specs/quality-gate/spec.md
+@@ -83,6 +83,7 @@ The template needs a verification baseline that stays strict enough for end-to-e
+ - **Affected file helper logic:** `scripts/affected-file-utils.mjs`
+ - **Runtime pin source:** `package.json#engines.node`
+ - **Package manager hint source:** `package.json#packageManager`
++- **Compiler compatibility:** Project checks use TypeScript 7.1.2. Stryker core, TypeScript checker and Vitest runner stay aligned at 10.2.0 with the TypeScript 6 compatibility API for the checker ([ADR-069](../../docs/adrs/implemented/ADR-069-adopt-typescript-7-typechecking.yaml)).
+ - **Browser runtime image:** `mcr.microsoft.com/playwright:v1.66.0-noble`
+ - **Browser tracing regression:** `src/browser-tracing.e2e.ts` collects real screenshot trace events from both the bundled headless shell and full Chromium without external network access or saved traces
+ - **Current Vitest compatibility:** `5.1.2` with matching coverage providers; the Room State kit's Cloudflare testing plugin and the Stryker Vitest runner must support the selected major

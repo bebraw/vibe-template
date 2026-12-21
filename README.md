@@ -23,7 +23,7 @@ Open `http://127.0.0.1:8787`. For browser tests, install the pinned browser with
 
 ## Documentation
 
-- Development setup and local CI: `docs/development.md`
+- Development setup and verification: `docs/development.md`
 - Architecture decisions: `docs/adrs/README.md`
 - Feature and architecture specs: `specs/README.md`
 - Agent behavior and project rules: `AGENTS.md`
@@ -60,7 +60,6 @@ Describe the job normally or require a project workflow by name—for example, `
 
 - [`$workers-best-practices`](.codex/skills/workers-best-practices/SKILL.md) — author or review Worker code using current production guidance and repository conventions.
 - [`$wrangler`](.codex/skills/wrangler/SKILL.md) — guide Wrangler configuration and commands for local development, bindings, deployment, and platform resources.
-- [`$local-ci`](.codex/skills/local-ci/SKILL.md) — run the repository's GitHub Actions workflow locally for workflow-sensitive or release-readiness validation.
 
 Each linked `SKILL.md` is the source of truth for boundaries and workflow details. Project-wide routing rules live in [`AGENTS.md`](AGENTS.md).
 
@@ -83,11 +82,9 @@ Each linked `SKILL.md` is the source of truth for boundaries and workflow detail
 - Verify executable Workers capability kits in isolated temporary adopters with `npm run capabilities:verify`; use `npm run capabilities:verify:browser` for the synthetic standard-adopter browser lane.
 - Run `npm run preflight` before deployment to check the pinned runtime, Wrangler authentication, declared bindings, and a non-provisioning deploy dry run.
 - Run the deterministic source-shape smoke alarms directly with `npm run quality:structure`; threshold failures call for architecture review or an exact rationale-bearing exception, not mechanical file splitting.
-- Run the containerized local workflow with `npm run ci:local` when changing GitHub Actions, dependencies or installation behavior, build or container setup, browser CI setup, or when performing a full PR or release readiness check. It emits structured run, job, and step progress for agents, uses Local CI parallelism with warm-cache serialization, and pauses failed runners for retry.
+- Run `npm ci` before `npm run quality:gate` for package metadata, lockfile or installation changes. [Local CI](.capabilities/local-ci/README.md) and [oxmutate](.capabilities/mutation-testing/recipes/npm.md) are optional.
 - Run advisory codebase readability diagnostics with `npm run diagnostics:codebase`.
 - When configured, the repo-managed `pre-push` hook runs `npm run quality:affected` automatically.
-- If Local CI warns about `No such remote 'origin'`, set `GITHUB_REPO=owner/repo` in `.env.local-ci`.
-- Retry a paused local CI run with `npm run ci:local:retry -- --name <runner-name>`.
 - Install the pinned Playwright browser with `npm run playwright:install`.
 - Run unit tests from colocated `src/**/*.test.ts` files with `npm test`.
 - Run browser tests from colocated `src/**/*.e2e.ts` files with `npm run e2e`.
