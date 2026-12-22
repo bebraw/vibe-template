@@ -110,9 +110,49 @@ Fallow provides advisory codebase readability diagnostics. `npm run diagnostics:
 
 `npm run quality:structure` scans production JavaScript and TypeScript under the roots configured in `.architecture-check.json`. It fails when a non-exempt source file exceeds 1,000 lines or one directory contains more than 40 direct source files. These intentionally generous limits are smoke alarms: use `$architecture-review` and the Fallow diagnostics to evaluate ownership before expanding the capability. Intentional exceptions must name the exact file or directory and include a rationale in the config.
 
-`npm run diagnostics:map` generates a read-only interactive treemap and import graph at `.fallow/codebase-map.html`; open that file in a browser after generation. All diagnostic commands use `--no-cache`. The map is the only normal diagnostic artifact, and its ignored `.fallow/` location also contains any caches contributors create with manual Fallow commands.
+`npm run diagnostics:map` generates a read-only interactive treemap and import graph at `.fallow/codebase-map.html`; open that file in a browser after generation. Repository scripts pass `--no-cache` to Fallow. The optional navigation index is maintained separately in the same ignored directory.
 
 The project Fallow config ignores `typescript-7` because the typecheck script executes that aliased compiler directly from `node_modules` rather than importing it, and ignores the Stryker API package referenced only through tooling JSDoc types.
+
+### Code navigation
+
+Start with a name fragment, then use an exact symbol to see its declaration and references:
+
+```sh
+npm run diagnostics:explore -- health
+npm run diagnostics:explore -- createHealthResponse
+npm run diagnostics:explore -- orderRevisions
+```
+
+`health` suggests `src/api/health.ts:createHealthResponse`. Querying `createHealthResponse` shows the use in `src/worker.ts` and the test. Follow the caller with `handleRequest`. The private `orderRevisions` helper leads back to `resolveRuleHistories` in the ADR tooling.
+
+Exact exports take priority over same-named locals. Choose a listed `file:symbol` if the name is ambiguous. For repeated local names in one file, copy the suggested `file:symbol@line,column` (one-based). A wildcard re-export resolves to the original declaration. Named re-exports remain separate targets. When no exact name matches, the command suggests up to ten case-insensitive matches, with prefixes before substrings.
+
+The command builds an in-memory TypeScript 6 language service from JavaScript and TypeScript files listed by Fallow. It resolves relative imports within that set, including aliases. It omits dependency declarations, standard libraries and project-specific path mappings. Use the full project language server for those cases. The report shows a limited number of reference lines and clips long lines. For exports, a separate Fallow section shows direct importers, dependencies and unresolved names. Dependency snippets use text matching and can include unrelated names. An unresolved name can be a local function or a platform API.
+
+For a longer import path or a summary of one file, use the installed CLI:
+
+```sh
+node_modules/.bin/fallow trace --path src/worker.ts src/api/health.ts --no-cache
+node_modules/.bin/fallow inspect --file src/worker.ts --no-cache
+```
+
+Use **Find References** in a TypeScript language client to distinguish symbols with the same name. Clients that support custom stdio servers can launch `node ./node_modules/typescript-7/bin/tsc --lsp --stdio` from the project root. The root TypeScript project covers root `.ts` files and `src/**/*.ts`. Search scripts and hidden `.capabilities/` sources directly when checking coverage outside that project. Fallow skips hidden directories by default.
+
+The installed `node_modules/.bin/fallow-mcp` also exposes traces to compatible agent clients. No client setup is required for the CLI. Fallow's separate `fallow-type-aware` companion is absent from the baseline install. Best-effort diagnostics can fall back to syntax; `--symbol-impact` requires the matching companion.
+
+#### Optional navigation index
+
+For repeated lookups in one checkout, run `npm run diagnostics:index` to create or refresh `.fallow/navigation.sqlite`. This enables automatic reuse by `diagnostics:explore` in that checkout. A fresh clone runs live lookups until you create the index.
+
+- `npm run diagnostics:index -- --status` checks the database and reports freshness, file count, declaration count and cached reference sets. It never creates or refreshes the database.
+- `npm run diagnostics:index -- --clear` removes only the navigation database and returns the checkout to live lookups. The Fallow map stays in place.
+
+The index contains project-relative paths, symbol names, locations and a content fingerprint. It stores no source bodies. Partial searches use the declarations immediately. An exact lookup computes references on first use and saves the locations. Each query checks Fallow's current file inventory and file contents. A change rebuilds the declarations and invalidates **all** reference sets, including those in unchanged importers. Fallow traces still run live.
+
+If SQLite is busy or damaged, exploration warns and runs a live lookup. For persistent errors, stop other navigation commands, clear the database and run `npm run diagnostics:index` again. The quality gate works without a local index.
+
+### Template maintenance
 
 The README includes a committed application screenshot at `docs/screenshots/home.png`. Refresh that asset manually when the starter UI changes materially, but keep screenshot capture out of the automated development loop, CI, and remote workflows.
 
@@ -164,6 +204,8 @@ Compare total and stage durations from the same request, accounting for the cloc
 Do not sum nested or overlapping spans and subtract them from the total. With parallel calls, use their covered wall-time intervals or inspect the critical path, counting overlapping time once. Keep retries and backoff visible: attempt durations show dependency waits, while backoff consumes the request budget without being provider execution. If the total is slow while dependency waits are short, inspect application stages and gaps; if waits dominate, investigate the dependency path. Compare server timing with separate end-to-end measurements to locate transfer or browser overhead. Missing or sampled records are unknowns, not zero-duration operations.
 
 ## Write Boundaries
+
+The optional navigation index and SQLite transaction journal stay in ignored `.fallow/` at `navigation.sqlite` and `navigation.sqlite-journal`. Only `npm run diagnostics:index` opts a checkout into these writes.
 
 Keep workflow write targets explicit and documented. Generated CSS belongs in `.generated/`, Prettier's disposable content cache belongs in `.cache/prettier`, Lighthouse reports belong in `reports/lighthouse/`, coverage reports belong in `reports/coverage/`, mutation reports belong in `reports/mutation/`, Stryker temporary sandboxes belong in `.stryker-tmp/`, optional Fallow caches and the generated codebase map belong in ignored `.fallow/`, preflight inspection artifacts belong in its disposable operating-system temporary directory, template update packs belong in `.template/updates/`, the committed README screenshot belongs in `docs/screenshots/`, and local secrets belong in untracked files such as `.dev.vars`.
 

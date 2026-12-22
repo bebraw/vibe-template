@@ -1,0 +1,19 @@
+{
+  "id": "2026-12-22-explore-exports",
+  "title": "Explore symbols with TypeScript references and Fallow traces",
+  "status": "implemented",
+  "risk": "low",
+  "adrs": ["docs/adrs/implemented/ADR-088-explore-exports-on-demand.yaml"],
+  "touches": [
+    "package.json",
+    "scripts/explore-symbol.mjs",
+    "scripts/explore-index.mjs",
+    "scripts/explore-project.mjs",
+    "scripts/explore-symbol.test.mjs",
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "docs/",
+    "specs/quality-gate/spec.md"
+  ],
+  "checks": ["npm ci", "node --test scripts/explore-symbol.test.mjs", "npm run quality:gate"]
+}

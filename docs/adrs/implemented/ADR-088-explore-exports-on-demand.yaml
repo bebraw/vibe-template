@@ -1,0 +1,17 @@
+adrSchema: 1
+id: ADR-088
+title: Explore Symbols on Demand
+status: implemented
+date: 2026-12-22
+amends:
+  - ADR-045
+context: |-
+  Fallow shows which files import an export. Contributors must open these files to find uses. A separate code graph requires installation and index maintenance in each clone.
+decision: |-
+  Use the TypeScript compiler API from ADR-069 to find declarations and references in the files that Fallow lists. Require a choice for ambiguous names. Show the Fallow import trace separately for exports. Limit the output and keep the results advisory.
+
+  Let contributors opt into a local SQLite index with the Node standard library. Store declaration metadata and cache reference locations on demand. Check the source content before reuse. Rebuild all declarations and discard reference locations after a change. Keep live lookup available when the index is absent or unavailable.
+consequences: |-
+  Each query reads the current files. Repeated queries can skip compiler startup. A source change can affect references in other modules, so even a small edit invalidates all cached locations. References can be incomplete outside the selected files. Fallow can miss dynamic calls. The command needs no background service or additional dependency.
+alternatives: |-
+  In a local trial, a declaration index alone reduced partial search time but gave little benefit for exact queries. Caching reference locations also reduced repeat lookup time. A persistent graph can combine source and longer call paths but requires a separate installation.

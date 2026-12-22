@@ -1,0 +1,807 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 8fba3da..9ac23bc 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -82,6 +82,7 @@ Ask only when the action is not already authorized in the conversation. Existing
+ - Complete the requested increment and stop at its documented boundary. Deferred capabilities provide context, not authorization to implement them.
+ - Preserve documented working behavior and persistent content requirements when adding capabilities or changing presentation. Later explicit user instructions take precedence over earlier project guidance; update the authoritative documentation when they change a durable requirement.
+ - Leave unspecified, reversible implementation and visual choices to agent judgment.
++- Use `npm run diagnostics:explore -- symbol` for declarations and TypeScript references. Partial names suggest targets. Use `file:symbol` to disambiguate. Exports also show Fallow's syntactic trace. Check source and tests for dynamic calls or missing edges. See [navigation examples](docs/development.md#code-navigation).
+ 
+ ## Project Start
+ 
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index efac5fa..8f9e480 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -51,6 +51,7 @@ Use this file for global constraints. Use feature specs under `specs/` for domai
+ - Configure the repo-managed `pre-push` hook to run affected-file guardrails when no different Git hook path is configured. Preserve a different existing path and warn that the repo hook is not enabled; see [ADR-070](docs/adrs/implemented/ADR-070-preserve-existing-git-hook-configuration.yaml).
+ - Formatting, Oxlint correctness checks, type checking, unit tests, and end-to-end tests are part of the baseline quality gate.
+ - The fast and affected quality paths enforce extreme source-file and flat-directory limits through `npm run quality:structure`; Fallow remains the richer advisory layer for coupling, churn, complexity, and refactoring evidence.
++- Keep code navigation advisory and usable from a clean install without agent configuration. Only explicit index creation enables persistent navigation data. Treat that data as disposable. [ADR-088](docs/adrs/implemented/ADR-088-explore-exports-on-demand.yaml)
+ - Stryker supplies the incremental deep-gate result and the full GitHub mutation score.
+ - Keep duplicated `.github/skills/` content and deliberately vendored skill references outside the Prettier baseline. Continue formatting project-owned skill entry points, specs, ADRs, and documentation.
+ - Use Prettier’s experimental CLI for whole-tree checks and cache successful root checks by file content under ignored `.cache/prettier`. The affected-file hook uses the standard CLI to reject explicit symlink inputs. [ADR-080](docs/adrs/implemented/ADR-080-use-prettier-fast-cli-for-full-checks.yaml)
+diff --git a/docs/development.md b/docs/development.md
+index cb68179..4240980 100644
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -110,10 +110,50 @@ Fallow provides advisory codebase readability diagnostics. `npm run diagnostics:
+ 
+ `npm run quality:structure` scans production JavaScript and TypeScript under the roots configured in `.architecture-check.json`. It fails when a non-exempt source file exceeds 1,000 lines or one directory contains more than 40 direct source files. These intentionally generous limits are smoke alarms: use `$architecture-review` and the Fallow diagnostics to evaluate ownership before expanding the capability. Intentional exceptions must name the exact file or directory and include a rationale in the config.
+ 
+-`npm run diagnostics:map` generates a read-only interactive treemap and import graph at `.fallow/codebase-map.html`; open that file in a browser after generation. All diagnostic commands use `--no-cache`. The map is the only normal diagnostic artifact, and its ignored `.fallow/` location also contains any caches contributors create with manual Fallow commands.
++`npm run diagnostics:map` generates a read-only interactive treemap and import graph at `.fallow/codebase-map.html`; open that file in a browser after generation. Repository scripts pass `--no-cache` to Fallow. The optional navigation index is maintained separately in the same ignored directory.
+ 
+ The project Fallow config ignores `typescript-7` because the typecheck script executes that aliased compiler directly from `node_modules` rather than importing it, and ignores the Stryker API package referenced only through tooling JSDoc types.
+ 
++### Code navigation
++
++Start with a name fragment, then use an exact symbol to see its declaration and references:
++
++```sh
++npm run diagnostics:explore -- health
++npm run diagnostics:explore -- createHealthResponse
++npm run diagnostics:explore -- orderRevisions
++```
++
++`health` suggests `src/api/health.ts:createHealthResponse`. Querying `createHealthResponse` shows the use in `src/worker.ts` and the test. Follow the caller with `handleRequest`. The private `orderRevisions` helper leads back to `resolveRuleHistories` in the ADR tooling.
++
++Exact exports take priority over same-named locals. Choose a listed `file:symbol` if the name is ambiguous. For repeated local names in one file, copy the suggested `file:symbol@line,column` (one-based). A wildcard re-export resolves to the original declaration. Named re-exports remain separate targets. When no exact name matches, the command suggests up to ten case-insensitive matches, with prefixes before substrings.
++
++The command builds an in-memory TypeScript 6 language service from JavaScript and TypeScript files listed by Fallow. It resolves relative imports within that set, including aliases. It omits dependency declarations, standard libraries and project-specific path mappings. Use the full project language server for those cases. The report shows a limited number of reference lines and clips long lines. For exports, a separate Fallow section shows direct importers, dependencies and unresolved names. Dependency snippets use text matching and can include unrelated names. An unresolved name can be a local function or a platform API.
++
++For a longer import path or a summary of one file, use the installed CLI:
++
++```sh
++node_modules/.bin/fallow trace --path src/worker.ts src/api/health.ts --no-cache
++node_modules/.bin/fallow inspect --file src/worker.ts --no-cache
++```
++
++Use **Find References** in a TypeScript language client to distinguish symbols with the same name. Clients that support custom stdio servers can launch `node ./node_modules/typescript-7/bin/tsc --lsp --stdio` from the project root. The root TypeScript project covers root `.ts` files and `src/**/*.ts`. Search scripts and hidden `.capabilities/` sources directly when checking coverage outside that project. Fallow skips hidden directories by default.
++
++The installed `node_modules/.bin/fallow-mcp` also exposes traces to compatible agent clients. No client setup is required for the CLI. Fallow's separate `fallow-type-aware` companion is absent from the baseline install. Best-effort diagnostics can fall back to syntax; `--symbol-impact` requires the matching companion.
++
++#### Optional navigation index
++
++For repeated lookups in one checkout, run `npm run diagnostics:index` to create or refresh `.fallow/navigation.sqlite`. This enables automatic reuse by `diagnostics:explore` in that checkout. A fresh clone runs live lookups until you create the index.
++
++- `npm run diagnostics:index -- --status` checks the database and reports freshness, file count, declaration count and cached reference sets. It never creates or refreshes the database.
++- `npm run diagnostics:index -- --clear` removes only the navigation database and returns the checkout to live lookups. The Fallow map stays in place.
++
++The index contains project-relative paths, symbol names, locations and a content fingerprint. It stores no source bodies. Partial searches use the declarations immediately. An exact lookup computes references on first use and saves the locations. Each query checks Fallow's current file inventory and file contents. A change rebuilds the declarations and invalidates **all** reference sets, including those in unchanged importers. Fallow traces still run live.
++
++If SQLite is busy or damaged, exploration warns and runs a live lookup. For persistent errors, stop other navigation commands, clear the database and run `npm run diagnostics:index` again. The quality gate works without a local index.
++
++### Template maintenance
++
+ The README includes a committed application screenshot at `docs/screenshots/home.png`. Refresh that asset manually when the starter UI changes materially, but keep screenshot capture out of the automated development loop, CI, and remote workflows.
+ 
+ Template update packs live under `.template/updates/`. Use them to port later template maintenance changes into projects that already use this template or one of its capability kits. Each pack has metadata, a migration guide, and a focused patch to try first; when the patch does not apply cleanly, use the guide to adapt the change to the target project's conventions.
+@@ -165,6 +205,8 @@ Do not sum nested or overlapping spans and subtract them from the total. With pa
+ 
+ ## Write Boundaries
+ 
++The optional navigation index and SQLite transaction journal stay in ignored `.fallow/` at `navigation.sqlite` and `navigation.sqlite-journal`. Only `npm run diagnostics:index` opts a checkout into these writes.
++
+ Keep workflow write targets explicit and documented. Generated CSS belongs in `.generated/`, Prettier's disposable content cache belongs in `.cache/prettier`, Lighthouse reports belong in `reports/lighthouse/`, coverage reports belong in `reports/coverage/`, mutation reports belong in `reports/mutation/`, Stryker temporary sandboxes belong in `.stryker-tmp/`, optional Fallow caches and the generated codebase map belong in ignored `.fallow/`, preflight inspection artifacts belong in its disposable operating-system temporary directory, template update packs belong in `.template/updates/`, the committed README screenshot belongs in `docs/screenshots/`, and local secrets belong in untracked files such as `.dev.vars`.
+ 
+ When adding a new tool or workflow that writes files, document the target path in the same change and prefer ignored local output unless the artifact is intentionally reviewed.
+diff --git a/package.json b/package.json
+index a987179..0ef2076 100644
+--- a/package.json
++++ b/package.json
+@@ -20,7 +20,9 @@
+     "deploy": "wrangler deploy",
+     "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787 --inspector-ip 127.0.0.1 --inspector-port 9229 --log-level error --show-interactive-dev-session=false",
+     "diagnostics:codebase": "npm run diagnostics:readability && npm run diagnostics:health",
++    "diagnostics:explore": "node ./scripts/explore-symbol.mjs",
+     "diagnostics:health": "fallow health --score --hotspots --targets --type-aware --type-aware-require best-effort --type-coupling --quiet --no-cache",
++    "diagnostics:index": "node ./scripts/explore-symbol.mjs --index",
+     "diagnostics:map": "fallow viz --out .fallow/codebase-map.html --no-open --type-aware --type-aware-require best-effort --quiet --no-cache",
+     "diagnostics:readability": "fallow audit --max-crap 100 --type-aware --type-aware-require best-effort --quiet --no-cache",
+     "e2e": "playwright test --pass-with-no-tests && npm run capabilities:verify:browser",
+diff --git a/specs/quality-gate/spec.md b/specs/quality-gate/spec.md
+index 01c890c..4a77fcb 100644
+--- a/specs/quality-gate/spec.md
++++ b/specs/quality-gate/spec.md
+@@ -59,7 +59,8 @@ The template needs a verification baseline that stays strict enough for end-to-e
+ - **Changed-code readability diagnostics:** `npm run diagnostics:readability`
+ - **Whole-repo health diagnostics:** `npm run diagnostics:health`
+ - **Interactive codebase map:** `npm run diagnostics:map`
+-- **Fallow semantic policy:** best-effort type-aware analysis with exact-version packaged companion
++- **Fallow semantic policy:** best-effort type-aware analysis when the matching optional companion is available
++- **Symbol navigation:** `npm run diagnostics:explore -- [file:]symbol` invokes `scripts/explore-symbol.mjs`. That CLI owns Fallow calls and display. `scripts/explore-project.mjs` uses the TypeScript compiler API to resolve declarations and references in the current Fallow-listed JavaScript and TypeScript files. `scripts/explore-index.mjs` owns optional SQLite storage. Source files remain authoritative. [ADR-088](../../docs/adrs/implemented/ADR-088-explore-exports-on-demand.yaml)
+ - **Full mutation gate:** `npm run mutation`
+ - **Incremental mutation gate:** `npm run mutation:incremental`
+ - **Local verification vocabulary:** `gateTerms` names the baseline and deep gates. `localCi.cases` preserves the history of optional workflow replay.
+@@ -141,7 +142,10 @@ The template needs a verification baseline that stays strict enough for end-to-e
+ - `npm run quality:gate` must preserve each child command's live output and emit a progress heartbeat at least every 30 seconds while that command is still running.
+ - `npm run quality:gate:deep` must preserve each child command's live output and emit a progress heartbeat at least every 30 seconds while that command is still running.
+ - `npm run diagnostics:codebase` must remain advisory and must not be required by the baseline readiness path.
+-- Fallow diagnostics must use `--no-cache` in repo scripts so normal diagnostic runs do not create a persistent `.fallow/` cache.
++- Pass `--no-cache` to Fallow. Only `npm run diagnostics:index` creates `.fallow/navigation.sqlite`. `--status` checks health and freshness without refreshing. `--clear` removes only the navigation database. Reject linked index paths. Keep the gate independent of local state.
++- Once enabled, cache declarations and lazy reference locations, never source bodies. Invalidate the entire snapshot on changes to source paths or contents, the runtime, dependency lock or compiler adapter. Refresh atomically, including after an unsuccessful symbol search. Use live lookup when storage is unavailable or invalid. Reject cached locations outside the current inventory. Always obtain export traces from Fallow.
++- Navigation prefers exact exports, then local declarations (functions, variables, classes, methods, interfaces, type aliases and enums). Group wildcard re-exports by their source symbol. Keep explicit re-exports distinct. Reject missing and ambiguous targets. List qualified choices for ambiguity, with one-based `@line,column` for repeated names in one file. Partial matches return suggestions only, ranked by case-insensitive equality, prefix, then substring, with exports first within each rank. Limit choices to ten.
++- Show the declaration and TypeScript reference lines, including aliased uses, separately from the one-hop Fallow trace for exports. Limit references to eight files and each trace direction to eight edges. Show up to three lines per lookup, 180 characters per line, ten wildcard paths and ten unresolved names. Mark omissions. Label syntactic evidence separately. No finding affects gate status.
+ - `npm run mutation` must fail when the mutation score is below the configured break threshold.
+ - `npm run mutation:incremental` must fail when the resulting mutation score is below the configured break threshold.
+ - `npm install` must configure the repo-managed `pre-push` hook when no different hook path is configured. If a different hook path is configured, it must preserve that path and warn that the repo-managed hook is not enabled.
+diff --git a/docs/adrs/implemented/ADR-088-explore-exports-on-demand.yaml b/docs/adrs/implemented/ADR-088-explore-exports-on-demand.yaml
+new file mode 100644
+index 0000000..9443cff
+--- /dev/null
++++ b/docs/adrs/implemented/ADR-088-explore-exports-on-demand.yaml
+@@ -0,0 +1,17 @@
++adrSchema: 1
++id: ADR-088
++title: Explore Symbols on Demand
++status: implemented
++date: 2026-12-22
++amends:
++  - ADR-045
++context: |-
++  Fallow shows which files import an export. Contributors must open these files to find uses. A separate code graph requires installation and index maintenance in each clone.
++decision: |-
++  Use the TypeScript compiler API from ADR-069 to find declarations and references in the files that Fallow lists. Require a choice for ambiguous names. Show the Fallow import trace separately for exports. Limit the output and keep the results advisory.
++
++  Let contributors opt into a local SQLite index with the Node standard library. Store declaration metadata and cache reference locations on demand. Check the source content before reuse. Rebuild all declarations and discard reference locations after a change. Keep live lookup available when the index is absent or unavailable.
++consequences: |-
++  Each query reads the current files. Repeated queries can skip compiler startup. A source change can affect references in other modules, so even a small edit invalidates all cached locations. References can be incomplete outside the selected files. Fallow can miss dynamic calls. The command needs no background service or additional dependency.
++alternatives: |-
++  In a local trial, a declaration index alone reduced partial search time but gave little benefit for exact queries. Caching reference locations also reduced repeat lookup time. A persistent graph can combine source and longer call paths but requires a separate installation.
+diff --git a/scripts/explore-symbol.mjs b/scripts/explore-symbol.mjs
+new file mode 100644
+index 0000000..54e6d47
+--- /dev/null
++++ b/scripts/explore-symbol.mjs
+@@ -0,0 +1,97 @@
++import { execFileSync } from "node:child_process";
++import { readFileSync, realpathSync } from "node:fs";
++import { sep } from "node:path";
++import { fileURLToPath } from "node:url";
++import { navigate } from "./explore-index.mjs";
++
++const fallow = fileURLToPath(new URL("../node_modules/.bin/fallow", import.meta.url));
++
++function sourceText(file) {
++  const path = realpathSync(file);
++  if (!path.startsWith(process.cwd() + sep)) throw new Error(`Outside project: ${file}`);
++  return readFileSync(path, "utf8");
++}
++
++function query(command, ...args) {
++  const options = ["--no-cache", "--quiet", "--format", "json"];
++  return JSON.parse(execFileSync(fallow, [command, ...options, ...args], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 }));
++}
++
++function showReferences({ file, name, line, references, via }) {
++  console.log(`Declaration: ${file}:${name}`);
++  if (via?.length) console.log(`Wildcard re-exports (${via.length}): ${via.slice(0, 10).join(", ")}${via.length > 10 ? ", …" : ""}`);
++  console.log(`  ${file}:${line + 1}: ${sourceText(file).split(/\r?\n/)[line].trim().slice(0, 180)}`);
++  references.get(file)?.delete(line);
++  const groups = [...references].filter(([, indexes]) => indexes.size);
++  console.log(`TypeScript references (${groups.length} ${groups.length === 1 ? "file" : "files"}, includes aliases)`);
++  for (const [path, indexes] of groups.slice(0, 8)) {
++    const lines = sourceText(path).split(/\r?\n/);
++    for (const index of [...indexes].slice(0, 3)) console.log(`  ${path}:${index + 1}: ${lines[index].trim().slice(0, 180)}`);
++    if (indexes.size > 3) console.log(`  ${path}: more matches omitted`);
++  }
++  if (groups.length > 8) console.log(`  ${groups.length - 8} more files omitted`);
++}
++
++function showMatches(file, name) {
++  const lines = sourceText(file).split(/\r?\n/);
++  const token = new RegExp(`(?<![\\w$])${RegExp.escape(name)}(?![\\w$])`, "u");
++  let count = 0;
++  for (const [index, line] of lines.entries()) {
++    if (!token.test(line)) continue;
++    if (++count > 3) {
++      console.log(`  ${file}: more matches omitted`);
++      break;
++    }
++    console.log(`  ${file}:${index + 1}: ${line.trim().slice(0, 180)}`);
++  }
++  if (!count) console.log(`  ${file}: no literal match for ${name}`);
++}
++
++function showEdges(label, edges, showEdge) {
++  console.log(`${label} (${edges.length})`);
++  for (const edge of edges.slice(0, 8)) {
++    const alias = edge.imported_as === edge.local_name ? "" : ` as ${edge.local_name}`;
++    if (alias || edge.type_only) console.log(`  ${edge.imported_as}${alias}${edge.type_only ? " (type only)" : ""}`);
++    showEdge(edge);
++  }
++  if (edges.length > 8) console.log(`  ${edges.length - 8} more edges omitted`);
++}
++
++function loadSources() {
++  const files = query("list", "--files")
++    .files.filter((file) => /\.[cm]?[jt]sx?$/.test(file))
++    .sort();
++  return new Map(files.map((file) => [file, sourceText(file)]));
++}
++
++function explore(target) {
++  const result = navigate("explore", loadSources, target);
++  if (result.suggestions) return console.log(`Partial matches. Retry with a qualified symbol:\n  ${result.suggestions}`);
++  showReferences(result);
++  if (!result.exported) return;
++  const trace = query("trace", "--depth", "1", "--", `${result.file}:${result.name}`);
++  if (!trace.symbol_found) return console.log("Fallow: no syntactic trace for this export.");
++  console.log("Fallow: one-hop syntactic trace. Source matches can include unrelated uses.");
++  showEdges("Importers", trace.callers, (edge) => console.log(`  ${edge.file}`));
++  showEdges("Dependencies", trace.callees, (edge) => showMatches(edge.file, edge.imported_as));
++  const unresolved = trace.unresolved_callees.map(({ callee }) => callee);
++  console.log(`Unresolved (${unresolved.length}): ${unresolved.slice(0, 10).join(", ")}${unresolved.length > 10 ? ", …" : ""}`);
++}
++
++try {
++  const target = process.argv[2];
++  if (target === "--index") {
++    const mode = process.argv[3] ?? "build";
++    if (process.argv.length > 4 || !["build", "--status", "--clear"].includes(mode)) {
++      throw new Error("Usage: npm run diagnostics:index -- [--status|--clear]");
++    }
++    console.log(navigate(mode, loadSources));
++  } else if (process.argv.length !== 3 || !/^(?:[^:]+:)?[^:]+$/.test(target)) {
++    throw new Error("Usage: npm run diagnostics:explore -- [file:]symbol");
++  } else {
++    explore(target);
++  }
++} catch (error) {
++  console.error(error.message);
++  process.exitCode = 1;
++}
+diff --git a/scripts/explore-index.mjs b/scripts/explore-index.mjs
+new file mode 100644
+index 0000000..8b12344
+--- /dev/null
++++ b/scripts/explore-index.mjs
+@@ -0,0 +1,124 @@
++import { createHash } from "node:crypto";
++import { lstatSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
++import { DatabaseSync } from "node:sqlite";
++import { lookup, SelectionError } from "./explore-project.mjs";
++
++const filename = ".fallow/navigation.sqlite";
++
++function present() {
++  const dir = lstatSync(".fallow", { throwIfNoEntry: false });
++  if (!dir) return false;
++  if (!dir.isDirectory()) throw new Error("Expected a local .fallow directory");
++  const file = lstatSync(filename, { throwIfNoEntry: false });
++  if (!file) return false;
++  if (!file.isFile() || file.nlink !== 1) throw new Error(`Unsafe index path: ${filename}`);
++  return true;
++}
++
++function fingerprint(sources) {
++  const hash = createHash("sha256").update(`navigation-v1:${process.version}`);
++  hash.update(readFileSync(new URL("../package-lock.json", import.meta.url)));
++  hash.update(readFileSync(new URL("./explore-project.mjs", import.meta.url)));
++  for (const [file, text] of sources) hash.update(JSON.stringify([file, text]));
++  return hash.digest("hex");
++}
++
++function storage(db, sources) {
++  const digest = fingerprint(sources);
++  const current = () => db.prepare("SELECT digest FROM project").get()?.digest === digest;
++  const lengths = new Map();
++  function checkLocation(file, line) {
++    if (!lengths.has(file)) lengths.set(file, sources.get(file)?.split("\n").length ?? 0);
++    if (!Number.isInteger(line) || line < 0 || line >= lengths.get(file)) {
++      throw new Error("Invalid navigation index location");
++    }
++  }
++  return {
++    status() {
++      if (db.prepare("PRAGMA quick_check(1)").get().quick_check !== "ok") throw new Error("Navigation index is damaged");
++      const { count } = db.prepare("SELECT count(*) AS count FROM lookups").get();
++      const total = db.prepare("SELECT count(*) AS total FROM declarations").get().total;
++      return `Navigation index: ${current() ? "current" : "stale"}; ${sources.size} files, ${total} declarations, ${count} cached reference sets`;
++    },
++    declarations(compute, query) {
++      if (!current()) {
++        const entries = compute();
++        db.exec("DELETE FROM lookups; DELETE FROM declarations; DELETE FROM project");
++        db.prepare("INSERT INTO project VALUES (?)").run(digest);
++        const insert = db.prepare("INSERT INTO declarations VALUES (?, ?, ?)");
++        for (const entry of entries) insert.run(entry.name, entry.name.toLowerCase(), JSON.stringify(entry));
++        return entries;
++      }
++      if (!query) return [];
++      let rows = db.prepare("SELECT payload FROM declarations WHERE name = ?").all(query.name);
++      if (!rows.length || query.file !== undefined) {
++        rows = db.prepare("SELECT payload FROM declarations WHERE instr(folded, ?) > 0").all(query.name.toLowerCase());
++      }
++      return rows.map(({ payload }) => {
++        const entry = JSON.parse(payload);
++        checkLocation(entry.file, entry.line);
++        return entry;
++      });
++    },
++    references(entry, compute) {
++      const key = JSON.stringify([entry.file, entry.start]);
++      const hit = db.prepare("SELECT locations FROM lookups WHERE id = ?").get(key);
++      if (hit) {
++        const lines = JSON.parse(hit.locations);
++        for (const [file, indexes] of lines) {
++          for (const line of indexes) checkLocation(file, line);
++        }
++        return lines;
++      }
++      const lines = compute();
++      db.prepare("INSERT INTO lookups VALUES (?, ?)").run(key, JSON.stringify(lines));
++      return lines;
++    },
++  };
++}
++
++function indexed(mode, sources, target, exists) {
++  const readOnly = mode === "--status";
++  if (!exists) mkdirSync(".fallow", { recursive: true });
++  const db = new DatabaseSync(filename, { readOnly, timeout: 100 });
++  try {
++    db.exec("PRAGMA trusted_schema = OFF");
++    db.exec(readOnly ? "BEGIN" : "BEGIN IMMEDIATE");
++    if (!exists) {
++      db.exec(`
++        CREATE TABLE project(digest TEXT);
++        CREATE TABLE declarations(name TEXT, folded TEXT, payload TEXT);
++        CREATE INDEX by_name ON declarations(name);
++        CREATE TABLE lookups(id TEXT PRIMARY KEY, locations TEXT);
++      `);
++    }
++    const index = storage(db, sources);
++    const result = readOnly ? index.status() : lookup(sources, target, index);
++    db.exec("COMMIT");
++    return result;
++  } catch (error) {
++    // A missing or ambiguous symbol is still a valid result of refreshing the inventory.
++    if (error instanceof SelectionError) db.exec("COMMIT");
++    throw error;
++  } finally {
++    db.close();
++  }
++}
++
++export function navigate(mode, load, target) {
++  let sources;
++  try {
++    const exists = present();
++    if (mode === "--clear") {
++      if (exists) unlinkSync(filename);
++      return exists ? "Navigation index cleared" : "Navigation index absent";
++    }
++    if (!exists && mode === "--status") return "Navigation index absent";
++    sources = load();
++    if (exists || mode === "build") return indexed(mode, sources, target, exists);
++  } catch (error) {
++    if (mode !== "explore" || error instanceof SelectionError) throw error;
++    console.error(`Navigation index unavailable; using live lookup: ${error.message}`);
++  }
++  return lookup(sources ?? load(), target);
++}
+diff --git a/scripts/explore-project.mjs b/scripts/explore-project.mjs
+new file mode 100644
+index 0000000..d4c3d00
+--- /dev/null
++++ b/scripts/explore-project.mjs
+@@ -0,0 +1,171 @@
++import { relative } from "node:path";
++import { createRequire } from "node:module";
++
++const require = createRequire(import.meta.url);
++
++export class SelectionError extends Error {}
++
++function pathOf(file) {
++  return relative(process.cwd(), file.fileName);
++}
++
++// Keep module resolution and reference search inside Fallow's file inventory.
++function languageService(sources) {
++  const ts = require("typescript");
++  const files = [...sources.keys()];
++  const settings = {
++    allowJs: true,
++    noLib: true,
++    types: [],
++    module: ts.ModuleKind.ESNext,
++    moduleResolution: ts.ModuleResolutionKind.Bundler,
++    jsx: ts.JsxEmit.Preserve,
++  };
++  return ts.createLanguageService({
++    getCompilationSettings: () => settings,
++    getScriptFileNames: () => files,
++    getScriptVersion: () => "0",
++    getCurrentDirectory: process.cwd,
++    getDefaultLibFileName: ts.getDefaultLibFileName,
++    fileExists: (path) => sources.has(relative(process.cwd(), path)),
++    readFile: (path) => sources.get(relative(process.cwd(), path)),
++    getScriptSnapshot(path) {
++      const text = sources.get(relative(process.cwd(), path));
++      return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
++    },
++  });
++}
++
++function declarations(program) {
++  const ts = require("typescript");
++  const checker = program.getTypeChecker();
++  const entries = [];
++  const barrels = new Map();
++  for (const file of program.getSourceFiles()) {
++    const module = checker.getSymbolAtLocation(file);
++    const exports = module ? checker.getExportsOfModule(module) : [];
++    for (const symbol of exports) {
++      const declaration = symbol.declarations?.[0];
++      if (!declaration) continue;
++      if (!barrels.has(symbol)) barrels.set(symbol, []);
++      const via = barrels.get(symbol);
++      if (declaration.getSourceFile() !== file) {
++        via.push(pathOf(file));
++        continue;
++      }
++      const node =
++        declaration.name ?? declaration.getChildren().find((child) => child.kind === ts.SyntaxKind.DefaultKeyword) ?? declaration;
++      entries.push({ file, name: symbol.name, node, exported: true, via });
++    }
++    function visit(node) {
++      if (
++        ts.isFunctionDeclaration(node) ||
++        ts.isVariableDeclaration(node) ||
++        ts.isClassDeclaration(node) ||
++        ts.isInterfaceDeclaration(node) ||
++        ts.isTypeAliasDeclaration(node) ||
++        ts.isEnumDeclaration(node) ||
++        ts.isMethodDeclaration(node)
++      ) {
++        if (node.name && ts.isIdentifier(node.name) && !exports.includes(checker.getSymbolAtLocation(node.name))) {
++          entries.push({ file, name: node.name.text, node: node.name, exported: false });
++        }
++      }
++      ts.forEachChild(node, visit);
++    }
++    visit(file);
++  }
++  return entries.map(({ file, name, node, exported, via }) => {
++    const start = node.getStart();
++    const { line, character } = file.getLineAndCharacterOfPosition(start);
++    return { file: pathOf(file), name, exported, via: via?.sort(), start, line, character };
++  });
++}
++
++function location({ line, character }) {
++  return `@${line + 1},${character + 1}`;
++}
++
++function choices(entries) {
++  const counts = Map.groupBy(entries, (entry) => `${entry.file}:${entry.name}`);
++  const targets = entries.slice(0, 10).map((entry) => {
++    const key = `${entry.file}:${entry.name}`;
++    return counts.get(key).length > 1 ? key + location(entry) : key;
++  });
++  if (entries.length > 10) targets.push(`… ${entries.length - 10} more`);
++  return targets.join("\n  ");
++}
++
++function partial(entries, name) {
++  const text = name.toLowerCase();
++  function rank(entry) {
++    const value = entry.name.toLowerCase();
++    if (value === text) return 0;
++    return value.startsWith(text) ? 1 : 2;
++  }
++  return entries
++    .filter((entry) => entry.name.toLowerCase().includes(text))
++    .sort(
++      (a, b) =>
++        rank(a) - rank(b) || Number(b.exported) - Number(a.exported) || a.name.localeCompare(b.name) || a.file.localeCompare(b.file),
++    );
++}
++
++function parseTarget(target) {
++  const [path, query] = target.includes(":") ? target.split(":") : [undefined, target];
++  const position = query.match(/@\d+,\d+$/)?.[0];
++  const name = position ? query.slice(0, -position.length) : query;
++  const file = path && relative(process.cwd(), path);
++  return { target, file, name, position };
++}
++
++function select(entries, { target, file, name, position }) {
++  const scope = file !== undefined ? entries.filter((entry) => entry.file === file || entry.via?.includes(file)) : entries;
++  const exact = scope.filter((entry) => entry.name === name && (!position || location(entry) === position));
++  const exported = exact.filter((entry) => entry.exported);
++  const matches = exported.length ? exported : exact;
++  if (!matches.length) {
++    const related = position ? [] : partial(scope, name);
++    if (related.length) return { suggestions: choices(related) };
++    throw new SelectionError(`Symbol not found: ${target}`);
++  }
++  if (matches.length > 1) {
++    matches.sort((a, b) => a.file.localeCompare(b.file));
++    throw new SelectionError(`Multiple matches. Retry with a qualified symbol:\n  ${choices(matches)}`);
++  }
++  return matches[0];
++}
++
++function referenceLines(service, entry) {
++  const program = service.getProgram();
++  const groups = service.findReferences(entry.file, entry.start) ?? [];
++  const lines = new Map();
++  for (const group of groups) {
++    for (const ref of group.references) {
++      const file = program.getSourceFile(ref.fileName);
++      const { line } = file.getLineAndCharacterOfPosition(ref.textSpan.start);
++      const path = pathOf(file);
++      if (!lines.has(path)) lines.set(path, new Set());
++      lines.get(path).add(line);
++    }
++  }
++  return [...lines].map(([file, indexes]) => [file, [...indexes]]);
++}
++
++export function lookup(sources, target, index) {
++  let service;
++  const compiler = () => (service ??= languageService(sources));
++  try {
++    const collect = () => declarations(compiler().getProgram());
++    const query = target && parseTarget(target);
++    const entries = index ? index.declarations(collect, query) : collect();
++    if (!target) return index.status();
++    const entry = select(entries, query);
++    if (entry.suggestions) return entry;
++    const compute = () => referenceLines(compiler(), entry);
++    const lines = index ? index.references(entry, compute) : compute();
++    return { ...entry, references: new Map(lines.map(([file, indexes]) => [file, new Set(indexes)])) };
++  } finally {
++    service?.dispose();
++  }
++}
+diff --git a/scripts/explore-symbol.test.mjs b/scripts/explore-symbol.test.mjs
+new file mode 100644
+index 0000000..40f8bb4
+--- /dev/null
++++ b/scripts/explore-symbol.test.mjs
+@@ -0,0 +1,239 @@
++import assert from "node:assert/strict";
++import { spawnSync } from "node:child_process";
++import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { DatabaseSync } from "node:sqlite";
++import test from "node:test";
++import { fileURLToPath } from "node:url";
++
++const command = fileURLToPath(new URL("./explore-symbol.mjs", import.meta.url));
++
++function fixture(t, extra = {}) {
++  const cwd = mkdtempSync(join(tmpdir(), "explore-"));
++  t.after(() => rmSync(cwd, { recursive: true, force: true }));
++  writeFileSync(join(cwd, "main.ts"), 'import { greet as welcome } from "./greet";\n' + "welcome();\n".repeat(12));
++  writeFileSync(join(cwd, "greet.ts"), 'import { name } from "./name";\nexport function greet() { return format(name); }\n');
++  writeFileSync(join(cwd, "name.ts"), 'export const name = "Ada";\n');
++  for (const [file, source] of Object.entries(extra)) writeFileSync(join(cwd, file), source);
++  const run = (...args) => spawnSync(process.execPath, [command, ...args], { cwd, encoding: "utf8" });
++  run.cwd = cwd;
++  run.database = join(cwd, ".fallow/navigation.sqlite");
++  return run;
++}
++
++test("the optional index preserves output, reuses reference locations and clears only its database", (t) => {
++  const run = fixture(t);
++  const expected = run("greet").stdout;
++  assert.match(run("--index", "--status").stdout, /absent/);
++  assert.equal(existsSync(join(run.cwd, ".fallow")), false);
++  const build = run("--index");
++  assert.equal(build.status, 0, build.stderr);
++  assert.match(build.stdout, /3 files.*0 cached/);
++  assert.equal(run("greet").stdout, expected);
++  assert.equal(run("greet.ts:greet").stdout, expected);
++  assert.match(run("--index", "--status").stdout, /current.*1 cached/);
++  assert.equal(readFileSync(run.database).includes("function greet()"), false);
++  const map = join(run.cwd, ".fallow/codebase-map.html");
++  writeFileSync(map, "keep");
++  assert.equal(run("--index", "--clear").status, 0);
++  assert.equal(readFileSync(map, "utf8"), "keep");
++  assert.equal(run("greet").stdout, expected);
++  assert.equal(existsSync(run.database), false);
++});
++
++test("status detects same-size edits without refreshing; lookup discards stale references", (t) => {
++  const run = fixture(t);
++  run("--index");
++  assert.match(run("greet").stdout, /main.ts:2: welcome/);
++  const path = join(run.cwd, "main.ts");
++  const before = statSync(path);
++  writeFileSync(path, readFileSync(path, "utf8").replaceAll("welcome();", "//removed!"));
++  utimesSync(path, before.atime, before.mtime);
++  assert.equal(statSync(path).size, before.size);
++  assert.match(run("--index", "--status").stdout, /stale.*1 cached/);
++  assert.match(run("--index", "--status").stdout, /stale/);
++  const fresh = run("greet");
++  assert.equal(fresh.status, 0, fresh.stderr);
++  assert.doesNotMatch(fresh.stdout, /main.ts:2:/);
++  assert.match(run("--index", "--status").stdout, /current/);
++});
++
++test("indexed partial search tracks added, renamed and deleted files even after a miss", (t) => {
++  const run = fixture(t);
++  run("--index");
++  const added = join(run.cwd, "extra.ts");
++  const moved = join(run.cwd, "moved.ts");
++  writeFileSync(added, "export const extraValue = 42;");
++  assert.match(run("extraV").stdout, /extra.ts:extraValue/);
++  renameSync(added, moved);
++  assert.match(run("extraValue").stdout, /moved.ts:extraValue/);
++  rmSync(moved);
++  assert.match(run("extraValue").stderr, /Symbol not found/);
++  assert.match(run("--index", "--status").stdout, /current.*0 cached/);
++});
++
++test("a locked or damaged database leaves live exploration available", (t) => {
++  const run = fixture(t);
++  const expected = run("greet").stdout;
++  run("--index");
++  const db = new DatabaseSync(run.database);
++  try {
++    db.exec("BEGIN EXCLUSIVE");
++    const result = run("greet");
++    assert.match(result.stderr, /live lookup/);
++    assert.equal(result.stdout, expected);
++  } finally {
++    db.close();
++  }
++  writeFileSync(run.database, "invalid SQLite database");
++  assert.equal(run("--index", "--status").status, 1);
++  assert.equal(run("greet").stdout, expected);
++  assert.equal(readFileSync(run.database, "utf8"), "invalid SQLite database");
++  assert.equal(run("--index", "--clear").status, 0);
++});
++
++test("index commands refuse a linked directory and leave its contents alone", (t) => {
++  const run = fixture(t);
++  symlinkSync(run.cwd, join(run.cwd, ".fallow"));
++  writeFileSync(join(run.cwd, "navigation.sqlite"), "preserve");
++  assert.equal(run("--index").status, 1);
++  assert.equal(run("--index", "--clear").status, 1);
++  assert.equal(readFileSync(run.database, "utf8"), "preserve");
++});
++
++test("cached locations cannot make exploration print files outside Fallow's inventory", (t) => {
++  const run = fixture(t);
++  writeFileSync(join(run.cwd, ".env"), "private fixture");
++  run("--index");
++  const expected = run("greet").stdout;
++  const db = new DatabaseSync(run.database);
++  try {
++    db.prepare("UPDATE lookups SET locations = ?").run(JSON.stringify([[".env", [0]]]));
++  } finally {
++    db.close();
++  }
++  const result = run("greet");
++  assert.equal(result.stdout, expected);
++  assert.match(result.stderr, /live lookup/);
++});
++
++test("a bare export produces the same trace as a qualified target despite unrelated names", (t) => {
++  const run = fixture(t, { "other.ts": "const greet = 1; export const other = greet;" });
++  const result = run("greet");
++  assert.equal(result.status, 0, result.stderr);
++  assert.equal(result.stdout, run("greet.ts:greet").stdout);
++});
++
++test("duplicate exports require an explicit choice, including named re-exports", (t) => {
++  const run = fixture(t, { "api.ts": 'export { greet } from "./greet";' });
++  const result = run("greet");
++  assert.equal(result.status, 1);
++  assert.equal(result.stdout, "");
++  assert.match(result.stderr, /api.ts:greet\n.*greet.ts:greet/);
++  assert.equal(run("greet.ts:greet").status, 0);
++});
++
++test("bare lookup rejects a local name that is only an import alias", (t) => {
++  const result = fixture(t)("welcome");
++  assert.equal(result.status, 1);
++  assert.match(result.stderr, /Symbol not found: welcome/);
++});
++
++test("connects an export to aliased uses, dependencies and unresolved calls", (t) => {
++  const result = fixture(t)("greet.ts:greet");
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /greet.ts:2: export function greet/);
++  assert.match(result.stdout, /main.ts:2: welcome\(\)/);
++  assert.match(result.stdout, /name.ts:1: export const name/);
++  assert.match(result.stdout, /Unresolved.*format/);
++  assert.doesNotMatch(result.stdout, /name as name/);
++});
++
++test("distinguishes an unknown export from an unused one", (t) => {
++  const result = fixture(t)("greet.ts:missing");
++  assert.equal(result.status, 1);
++  assert.match(result.stderr, /Symbol not found/);
++});
++
++test("keeps long lists of source matches bounded and marks omissions", (t) => {
++  const result = fixture(t)("greet.ts:greet");
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /main.ts: more matches omitted/);
++  assert.doesNotMatch(result.stdout, /main.ts:4:/);
++});
++
++test("local references exclude strings, comments and shadowing bindings", (t) => {
++  const run = fixture(t, {
++    "helpers.mjs": [
++      "function normalize(value) { return value.trim(); }",
++      'const label = "normalize";',
++      "// normalize is a local helper",
++      "export function render(value) { return normalize(value); }",
++      "function unrelated(normalize) { return normalize(); }",
++    ].join("\n"),
++  });
++  const result = run("normalize");
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /helpers.mjs:1: function normalize/);
++  assert.match(result.stdout, /helpers.mjs:4: export function render/);
++  assert.doesNotMatch(result.stdout, /helpers.mjs:[235]:|Fallow:/);
++});
++
++test("compiler references follow renamed imports without counting unrelated text", (t) => {
++  const run = fixture(t, {
++    "caller.ts": 'import { greet as hello } from "./greet";\n// hello()\n"hello";\nhello();\n',
++  });
++  const result = run("greet");
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /TypeScript references/);
++  assert.match(result.stdout, /caller.ts:4: hello\(\)/);
++  assert.doesNotMatch(result.stdout, /caller.ts:[23]:/);
++});
++
++test("wildcard chains lead to one declaration and include the downstream caller", (t) => {
++  const run = fixture(t, {
++    "barrel.ts": 'export * from "./greet";',
++    "api.ts": 'export * from "./barrel";',
++    "consumer.ts": 'import { greet } from "./api";\ngreet();',
++  });
++  const result = run("api.ts:greet");
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /Declaration: greet.ts:greet/);
++  assert.match(result.stdout, /Wildcard re-exports.*api.ts.*barrel.ts/);
++  assert.match(result.stdout, /consumer.ts:2: greet\(\)/);
++  assert.equal(run("greet").stdout, result.stdout);
++});
++
++test("partial search ranks prefixes before substrings and limits candidate output", (t) => {
++  const run = fixture(t, {
++    "health.ts": "export function healthCheck() {}\n" + Array.from({ length: 12 }, (_, i) => `function checkHealth${i}() {}`).join("\n"),
++  });
++  const result = run("HEALTH");
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /health.ts:healthCheck\n.*health.ts:checkHealth/);
++  assert.equal(result.stdout.match(/health.ts:/g).length, 10);
++  assert.match(result.stdout, /3 more/);
++});
++
++test("same-file locals can be disambiguated by declaration location", (t) => {
++  const run = fixture(t, {
++    "nested.ts": "function a() { const n = 1; return n; }\nfunction b() { const n = 2;\nreturn n; }",
++  });
++  const result = run("nested.ts:n");
++  assert.equal(result.status, 1);
++  assert.match(result.stderr, /nested.ts:n@1,22/);
++  const chosen = run("nested.ts:n@2,22");
++  assert.equal(chosen.status, 0, chosen.stderr);
++  assert.match(chosen.stdout, /nested.ts:3: return n/);
++  assert.doesNotMatch(chosen.stdout, /nested.ts:1:/);
++});
++
++test("anonymous default exports resolve to their named imports", (t) => {
++  const result = fixture(t, {
++    "service.ts": "export default { active: true };",
++    "app.ts": 'import service from "./service";\nconsole.log(service.active);',
++  })("service.ts:default");
++  assert.equal(result.status, 0, result.stderr);
++  assert.match(result.stdout, /app.ts:2: console.log\(service.active\)/);
++});

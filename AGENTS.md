@@ -82,6 +82,7 @@ Ask only when the action is not already authorized in the conversation. Existing
 - Complete the requested increment and stop at its documented boundary. Deferred capabilities provide context, not authorization to implement them.
 - Preserve documented working behavior and persistent content requirements when adding capabilities or changing presentation. Later explicit user instructions take precedence over earlier project guidance; update the authoritative documentation when they change a durable requirement.
 - Leave unspecified, reversible implementation and visual choices to agent judgment.
+- Use `npm run diagnostics:explore -- symbol` for declarations and TypeScript references. Partial names suggest targets. Use `file:symbol` to disambiguate. Exports also show Fallow's syntactic trace. Check source and tests for dynamic calls or missing edges. See [navigation examples](docs/development.md#code-navigation).
 
 ## Project Start
 

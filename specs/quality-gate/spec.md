@@ -59,7 +59,8 @@ The template needs a verification baseline that stays strict enough for end-to-e
 - **Changed-code readability diagnostics:** `npm run diagnostics:readability`
 - **Whole-repo health diagnostics:** `npm run diagnostics:health`
 - **Interactive codebase map:** `npm run diagnostics:map`
-- **Fallow semantic policy:** best-effort type-aware analysis with exact-version packaged companion
+- **Fallow semantic policy:** best-effort type-aware analysis when the matching optional companion is available
+- **Symbol navigation:** `npm run diagnostics:explore -- [file:]symbol` invokes `scripts/explore-symbol.mjs`. That CLI owns Fallow calls and display. `scripts/explore-project.mjs` uses the TypeScript compiler API to resolve declarations and references in the current Fallow-listed JavaScript and TypeScript files. `scripts/explore-index.mjs` owns optional SQLite storage. Source files remain authoritative. [ADR-088](../../docs/adrs/implemented/ADR-088-explore-exports-on-demand.yaml)
 - **Full mutation gate:** `npm run mutation`
 - **Incremental mutation gate:** `npm run mutation:incremental`
 - **Local verification vocabulary:** `gateTerms` names the baseline and deep gates. `localCi.cases` preserves the history of optional workflow replay.
@@ -141,7 +142,10 @@ The template needs a verification baseline that stays strict enough for end-to-e
 - `npm run quality:gate` must preserve each child command's live output and emit a progress heartbeat at least every 30 seconds while that command is still running.
 - `npm run quality:gate:deep` must preserve each child command's live output and emit a progress heartbeat at least every 30 seconds while that command is still running.
 - `npm run diagnostics:codebase` must remain advisory and must not be required by the baseline readiness path.
-- Fallow diagnostics must use `--no-cache` in repo scripts so normal diagnostic runs do not create a persistent `.fallow/` cache.
+- Pass `--no-cache` to Fallow. Only `npm run diagnostics:index` creates `.fallow/navigation.sqlite`. `--status` checks health and freshness without refreshing. `--clear` removes only the navigation database. Reject linked index paths. Keep the gate independent of local state.
+- Once enabled, cache declarations and lazy reference locations, never source bodies. Invalidate the entire snapshot on changes to source paths or contents, the runtime, dependency lock or compiler adapter. Refresh atomically, including after an unsuccessful symbol search. Use live lookup when storage is unavailable or invalid. Reject cached locations outside the current inventory. Always obtain export traces from Fallow.
+- Navigation prefers exact exports, then local declarations (functions, variables, classes, methods, interfaces, type aliases and enums). Group wildcard re-exports by their source symbol. Keep explicit re-exports distinct. Reject missing and ambiguous targets. List qualified choices for ambiguity, with one-based `@line,column` for repeated names in one file. Partial matches return suggestions only, ranked by case-insensitive equality, prefix, then substring, with exports first within each rank. Limit choices to ten.
+- Show the declaration and TypeScript reference lines, including aliased uses, separately from the one-hop Fallow trace for exports. Limit references to eight files and each trace direction to eight edges. Show up to three lines per lookup, 180 characters per line, ten wildcard paths and ten unresolved names. Mark omissions. Label syntactic evidence separately. No finding affects gate status.
 - `npm run mutation` must fail when the mutation score is below the configured break threshold.
 - `npm run mutation:incremental` must fail when the resulting mutation score is below the configured break threshold.
 - `npm install` must configure the repo-managed `pre-push` hook when no different hook path is configured. If a different hook path is configured, it must preserve that path and warn that the repo-managed hook is not enabled.
