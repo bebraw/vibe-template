@@ -1,0 +1,16 @@
+{
+  "id": "2026-12-22-stateful-tests",
+  "title": "Check guarantees across state transitions",
+  "status": "implemented",
+  "risk": "low",
+  "adrs": [],
+  "touches": [
+    ".codex/skills/to-spec/SKILL.md",
+    ".codex/skills/tdd/SKILL.md",
+    ".codex/skills/test-review/SKILL.md",
+    ".capabilities/engineering-quality-skills/files/.codex/skills/test-review/SKILL.md",
+    ".capabilities/mutation-testing/README.md",
+    "specs/agent-skills/spec.md"
+  ],
+  "checks": ["npm run skill:validate -- --repo", "npm run quality:gate"]
+}

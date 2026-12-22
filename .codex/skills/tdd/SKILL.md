@@ -11,6 +11,8 @@ Test through the highest stable public seam already exposing the behavior. Ask o
 
 ## Loop
 
+When behavior depends on history, use the shortest public sequence that reaches the critical state. Confirm the precondition, then check the guarantee where it matters. For example, retry an acknowledged operation and verify the effect occurred only once. For eventual outcomes, drive progress deterministically where possible and bound the wait. Keep generated failures reproducible with a seed or a reduced sequence.
+
 1. Add the smallest test for one observable behavior.
 2. Use an expected value independent of the production algorithm.
 3. Run the narrow test and confirm it fails for the intended missing behavior.

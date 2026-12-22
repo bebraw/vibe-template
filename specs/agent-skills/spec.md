@@ -94,6 +94,7 @@ Browser-facing implementation needs current web-platform and compatibility guida
 - [ ] Wayfinder promotes lasting decisions into the repository's existing architecture, ADR, and spec structure.
 - [ ] The template includes an explicitly invoked `to-spec` skill that writes the existing Blueprint/Contract format.
 - [ ] The template includes a model-invoked `tdd` skill for observable source behavior and regression fixes.
+- [ ] For stateful or failure-sensitive behavior, `to-spec` captures supported guarantees in existing scenarios, `tdd` exercises the relevant transitions, and `test-review` checks reachability, detection of concrete regressions and reproducibility of generated cases. Simple examples need no property catalog or generator.
 - [ ] Both skills reuse the existing spec, ADR, test, and quality-gate conventions without companion setup.
 - [ ] The README groups every project-local skill by job and gives each a concise, user-facing purpose.
 - [ ] Skill descriptions remain discriminating and normally fit within 30 words; entrypoints contain only decision-changing guidance.

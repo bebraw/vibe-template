@@ -33,3 +33,9 @@ Use this kit to add the template's Stryker mutation testing setup to another npm
 5. Adapt `mutate`, `tsconfigFile`, and `vitest.configFile` if the target repo uses different source or config paths.
 6. Document `reports/mutation/` and `.stryker-tmp/` as workflow write targets in the target repo.
 7. Run the checks in `checks.md`.
+
+## Optional: test a specific failure mode
+
+When asked to verify a high-risk guarantee that automated mutations may miss, start with a passing focused test in a disposable local copy. Introduce one plausible defect there, such as repeating a write on retry while returning the original response. Rerun the same test. Only a failure at the intended assertion demonstrates detection. Discard the copy afterward. This experiment leaves the working tree, Stryker score and gates unchanged.
+
+If the test stays green, check whether the change actually violates the guarantee, whether the test reaches the affected state, and whether the assertion distinguishes the outcomes. If the guarantee has no observable failure at this boundary, flag that limitation for clarification before adding tests.
