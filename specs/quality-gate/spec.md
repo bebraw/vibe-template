@@ -75,7 +75,7 @@ The template needs a verification baseline that stays strict enough for end-to-e
 - **Affected guardrail logic:** `scripts/run-affected-guardrails.mjs`
 - **Affected test logic:** `scripts/run-affected-tests.mjs`
 - **Affected file helper logic:** `scripts/affected-file-utils.mjs`
-- **Runtime pin source:** `package.json#engines.node`
+- **Runtime pin source:** `package.json#engines.node` pins Node 26 LTS for local checks and CI. Mirror it in `.nvmrc` and use the same major for `@types/node` in the root and TypeScript kit.
 - **Package manager hint source:** `package.json#packageManager`
 - **Compiler compatibility:** Project checks use TypeScript 7.1.2. Stryker core, TypeScript checker and Vitest runner stay aligned at 10.2.0 with the TypeScript 6 compatibility API for the checker ([ADR-069](../../docs/adrs/implemented/ADR-069-adopt-typescript-7-typechecking.yaml)).
 - **Browser runtime image:** `mcr.microsoft.com/playwright:v1.66.0-noble`

@@ -1,0 +1,9 @@
+{
+  "id": "2026-12-23-node-26-lts",
+  "title": "Upgrade to Node 26 LTS",
+  "status": "implemented",
+  "risk": "medium",
+  "adrs": ["docs/adrs/implemented/ADR-089-use-node-26-lts.yaml"],
+  "touches": ["package.json", "package-lock.json", ".nvmrc", ".capabilities/typescript-setup/"],
+  "checks": ["npm ci", "npm run quality:gate"]
+}

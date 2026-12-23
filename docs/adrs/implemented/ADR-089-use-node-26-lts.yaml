@@ -1,0 +1,13 @@
+adrSchema: 1
+id: ADR-089
+title: Use Node 26 LTS
+status: implemented
+date: 2026-12-23
+supersedes:
+  - ADR-011
+context: |-
+  Node 26 is the active LTS line. Node 26.15.1 ships with the template's existing npm 11.21.3 release.
+decision: |-
+  Use Node 26 LTS for development and CI to give new clones a longer support window. Pin the exact release in `package.json` and mirror it in `.nvmrc`. Keep the root and TypeScript kit on Node 26 declarations.
+consequences: |-
+  Contributors must install the new runtime and run `npm ci` to refresh native dependencies. CI already reads the pin from `package.json`.

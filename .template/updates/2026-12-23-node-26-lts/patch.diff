@@ -1,0 +1,108 @@
+diff --git a/.capabilities/typescript-setup/manifest.json b/.capabilities/typescript-setup/manifest.json
+index e1af160..ad79734 100644
+--- a/.capabilities/typescript-setup/manifest.json
++++ b/.capabilities/typescript-setup/manifest.json
+@@ -3,7 +3,7 @@
+   "description": "Add strict no-emit TypeScript checking for npm projects.",
+   "dependencies": {
+     "dev": {
+-      "@types/node": "24.19.5",
++      "@types/node": "26.6.12",
+       "typescript": "npm:@typescript/typescript6@6.0.2",
+       "typescript-7": "npm:typescript@7.1.2"
+     }
+diff --git a/.capabilities/typescript-setup/recipes/npm.md b/.capabilities/typescript-setup/recipes/npm.md
+index 0481742..b1e37f5 100644
+--- a/.capabilities/typescript-setup/recipes/npm.md
++++ b/.capabilities/typescript-setup/recipes/npm.md
+@@ -7,7 +7,7 @@ Apply this recipe when the target repo uses npm.
+ Add the TypeScript dependencies:
+ 
+ ```bash
+-npm install --save-dev --save-exact @types/node@24.19.5 typescript@npm:@typescript/typescript6@6.0.2 typescript-7@npm:typescript@7.1.2
++npm install --save-dev --save-exact @types/node@26.6.12 typescript@npm:@typescript/typescript6@6.0.2 typescript-7@npm:typescript@7.1.2
+ ```
+ 
+ This keeps the TypeScript 6 compatibility package under the canonical
+diff --git a/.nvmrc b/.nvmrc
+index 8aeb60d..0884231 100644
+--- a/.nvmrc
++++ b/.nvmrc
+@@ -1 +1 @@
+-v24.24.0
++v26.15.1
+diff --git a/package-lock.json b/package-lock.json
+index ba5c27f..4f1bd32 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -11,7 +11,7 @@
+         "@stryker-mutator/typescript-checker": "10.2.0",
+         "@stryker-mutator/vitest-runner": "10.2.0",
+         "@tailwindcss/cli": "4.3.5",
+-        "@types/node": "24.19.5",
++        "@types/node": "26.6.12",
+         "@vitest/coverage-v8": "5.1.2",
+         "ajv": "8.20.0",
+         "chrome-launcher": "1.2.3",
+@@ -28,7 +28,7 @@
+         "yaml": "2.9.1"
+       },
+       "engines": {
+-        "node": "24.24.0",
++        "node": "26.15.1",
+         "npm": ">=11 <12"
+       }
+     },
+@@ -4647,13 +4647,13 @@
+       "license": "MIT"
+     },
+     "node_modules/@types/node": {
+-      "version": "24.19.5",
+-      "resolved": "https://registry.npmjs.org/@types/node/-/node-24.19.5.tgz",
+-      "integrity": "sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==",
++      "version": "26.6.12",
++      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.12.tgz",
++      "integrity": "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "undici-types": ">=7.24.0 <7.24.7"
++        "undici-types": "~8.9.0"
+       }
+     },
+     "node_modules/@types/node-fetch": {
+@@ -8318,9 +8318,9 @@
+       }
+     },
+     "node_modules/undici-types": {
+-      "version": "7.24.6",
+-      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-7.24.6.tgz",
+-      "integrity": "sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==",
++      "version": "8.9.0",
++      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
++      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==",
+       "dev": true,
+       "license": "MIT"
+     },
+diff --git a/package.json b/package.json
+index 0ef2076..f50e2db 100644
+--- a/package.json
++++ b/package.json
+@@ -4,7 +4,7 @@
+   "type": "module",
+   "packageManager": "npm@11.21.3",
+   "engines": {
+-    "node": "24.24.0",
++    "node": "26.15.1",
+     "npm": ">=11 <12"
+   },
+   "devEngines": {
+@@ -58,7 +58,7 @@
+     "@stryker-mutator/typescript-checker": "10.2.0",
+     "@stryker-mutator/vitest-runner": "10.2.0",
+     "@tailwindcss/cli": "4.3.5",
+-    "@types/node": "24.19.5",
++    "@types/node": "26.6.12",
+     "@vitest/coverage-v8": "5.1.2",
+     "ajv": "8.20.0",
+     "chrome-launcher": "1.2.3",
