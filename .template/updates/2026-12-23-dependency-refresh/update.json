@@ -1,0 +1,20 @@
+{
+  "id": "2026-12-23-dependency-refresh",
+  "title": "Refresh development tools, Playwright image and setup-node",
+  "status": "implemented",
+  "risk": "medium",
+  "adrs": [
+    "docs/adrs/implemented/ADR-068-verify-browser-screenshot-tracing.yaml",
+    "docs/adrs/implemented/ADR-072-adopt-modern-web-guidance-v1.yaml"
+  ],
+  "touches": [
+    "package.json",
+    "package-lock.json",
+    ".capabilities/",
+    ".github/workflows/ci.yml",
+    "docs/development.md",
+    "specs/agent-skills/spec.md",
+    "specs/quality-gate/spec.md"
+  ],
+  "checks": ["npm ci", "npm run playwright:install", "npm run quality:gate", "npm run diagnostics:codebase", "npm run lighthouse"]
+}

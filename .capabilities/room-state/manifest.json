@@ -3,7 +3,7 @@
   "description": "Add one SQLite-backed Durable Object per room with predefined, replaceable anonymous voting.",
   "dependencies": {
     "dev": {
-      "@cloudflare/vitest-plugin": "1.11.3",
+      "@cloudflare/vitest-plugin": "1.13.2",
       "@vitest/coverage-istanbul": "5.1.2",
       "vitest": "5.1.2"
     },

@@ -78,7 +78,7 @@ The template needs a verification baseline that stays strict enough for end-to-e
 - **Runtime pin source:** `package.json#engines.node` pins Node 26 LTS for local checks and CI. Mirror it in `.nvmrc` and use the same major for `@types/node` in the root and TypeScript kit.
 - **Package manager hint source:** `package.json#packageManager`
 - **Compiler compatibility:** Project checks use TypeScript 7.1.2. Stryker core, TypeScript checker and Vitest runner stay aligned at 10.2.0 with the TypeScript 6 compatibility API for the checker ([ADR-069](../../docs/adrs/implemented/ADR-069-adopt-typescript-7-typechecking.yaml)).
-- **Browser runtime image:** `mcr.microsoft.com/playwright:v1.66.0-noble`
+- **Browser runtime image:** `mcr.microsoft.com/playwright:v1.66.1-noble`
 - **Browser tracing regression:** `src/browser-tracing.e2e.ts` collects real screenshot trace events from both the bundled headless shell and full Chromium without external network access or saved traces
 - **Current Vitest compatibility:** `5.1.2` with matching coverage providers; the Room State kit's Cloudflare testing plugin and the Stryker Vitest runner must support the selected major
 - **Coverage gate logic:** `scripts/run-coverage-gate.mjs`

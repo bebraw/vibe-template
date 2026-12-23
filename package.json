@@ -48,12 +48,12 @@
     "test:coverage": "node ./scripts/run-coverage-gate.mjs",
     "test:tooling": "node --test scripts/*.test.mjs",
     "typecheck": "node ./node_modules/typescript-7/bin/tsc --noEmit",
-    "web:guidance": "cd \"$INIT_CWD\" && DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.4",
+    "web:guidance": "cd \"$INIT_CWD\" && DISABLE_TELEMETRY=1 ENABLE_FILE_LOGGING=false npx -y modern-web-guidance@1.0.5",
     "worker:client-guard": "node ./scripts/assert-no-worker-client-scripts.mjs",
     "worker:node-import-guard": "node ./scripts/assert-no-worker-node-imports.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/typescript-checker": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.2.0",
@@ -62,16 +62,16 @@
     "@vitest/coverage-v8": "5.1.2",
     "ajv": "8.20.0",
     "chrome-launcher": "1.2.3",
-    "fallow": "3.58.0",
-    "lighthouse": "13.8.0",
-    "oxlint": "1.97.0",
-    "pnpm": "12.29.0",
+    "fallow": "3.59.1",
+    "lighthouse": "13.9.1",
+    "oxlint": "1.99.0",
+    "pnpm": "12.30.1",
     "prettier": "3.10.3",
     "tailwindcss": "4.3.5",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-7": "npm:typescript@7.1.2",
     "vitest": "5.1.2",
-    "wrangler": "4.173.1",
+    "wrangler": "4.177.0",
     "yaml": "2.9.1"
   }
 }

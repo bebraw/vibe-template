@@ -44,9 +44,9 @@ Browser-facing implementation needs current web-platform and compatibility guida
 - **Capability architecture review skill:** `.codex/skills/architecture-review/`
 - **Architecture-feedback integration:** review-skill behavior is owned here; `specs/architecture-feedback/spec.md` owns its composition with deterministic source-shape evidence
 - **Web-platform implementation skill:** `.codex/skills/modern-web-guidance/`
-- **Web-platform instruction snapshot:** `GoogleChrome/modern-web-guidance` revision `583b65a74d801452949eee62242c1e432b804b1e`, published as `1.0.4`. [ADR-072](../../docs/adrs/implemented/ADR-072-adopt-modern-web-guidance-v1.yaml) records the original adoption.
+- **Web-platform instruction snapshot:** `GoogleChrome/modern-web-guidance` revision `f86bda736bdb4cf7391e097b74adb0c2c8b700d0`, published as `1.0.5`. [ADR-072](../../docs/adrs/implemented/ADR-072-adopt-modern-web-guidance-v1.yaml) records the original adoption.
 - **Web-platform command:** `npm run --silent web:guidance -- <operation> ...` owns the package pin and both privacy flags. Silent npm output lets callers read upstream JSON directly.
-- **Web-platform CLI artifact:** telemetry-disabled `modern-web-guidance@1.0.4`, sourced from `GoogleChrome/modern-web-guidance-src` tag `v1.0.4` and commit `856a035102834328e4c1a116a7b625274229771d`, with npm integrity `sha512-OudeK9K1TMmHc9v7eEwX7oULGeEzwQXry2JKNeLdqcLuWrqHCx5zyt+vTFX35PPBXsN4ym/45JQ+HWgdFiWSPA==`
+- **Web-platform CLI artifact:** telemetry-disabled `modern-web-guidance@1.0.5`, sourced from `GoogleChrome/modern-web-guidance-src` tag `v1.0.5` and commit `2dec81681c6730166f45a76ed27c0b202c148cf1`, with npm integrity `sha512-/v3qjzCq5qJJT2WfILhMpBGwmkcYTYPW7RiXvdasHzjaAOZyhzdy7aVUb3/PxL43AcT8VJEIDnG1WE6YSyxqfQ==`
 - **Web-platform modernization:** explicit broad repository/directory audits may use `legacy-scan <path> --json`; contextual verification owns findings, and scan coverage and exit status are not quality gates
 - **Web-platform write boundary:** disable file logging on each command; reuse npm's existing cache and operating-system temporary guide files, without repository reports, configuration, or generated skill installation
 - **Browser-support target:** Baseline Widely available for core behavior, with progressive enhancement for newer features unless a project records a narrower target
