@@ -14,7 +14,7 @@ const fixtureCases = [
   { capabilityNames: ["browser-static-assets"], fixtureName: "browser-static-assets" },
   { capabilityNames: ["cloudflare-access"], fixtureName: "cloudflare-access" },
   {
-    capabilityNames: ["quality-gate", "room-state", "browser-static-assets", "progressive-interaction", "workers-ai"],
+    capabilityNames: ["quality-gate", "room-state", "browser-static-assets", "progressive-interaction", "layout-stability", "workers-ai"],
     fixtureName: "standard-adopter",
   },
 ];
@@ -182,13 +182,17 @@ export function installBrowserFeatures(documentObject: Document = document): voi
 installBrowserFeatures();
 `,
       "src/standard-adopter.e2e.ts": `import { expect, test } from "@playwright/test";
+import { assertStable, captureLayout } from "../tests/layout-stability";
 
 test("runs the built browser module against the synthetic Worker", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-browser-module", "ready");
+  const navigation = { home: "nav a" };
+  const before = await captureLayout(page, navigation);
   await page.getByRole("button", { name: "Vote" }).click();
   await expect(page).toHaveURL("/vote");
   await expect(page.getByRole("heading", { name: "Vote recorded" })).toBeFocused();
+  assertStable(before, await captureLayout(page, navigation), { label: "Vote recorded" });
 });
 `,
       "src/views/home.ts": `export function renderHomePage(submitted = false): string {
@@ -196,7 +200,7 @@ test("runs the built browser module against the synthetic Worker", async ({ page
     ? '<section id="results" data-progressive-fragment><h1 tabindex="-1" data-progressive-focus>Vote recorded</h1></section>'
     : '<section id="results" data-progressive-fragment><form action="/vote" method="post" data-progressive-form data-progressive-target="#results"><button type="submit">Vote</button></form></section>';
 
-  return \`<!doctype html><html><head><script src="/assets/browser-entry.js" type="module"></script></head><body>\${fragment}</body></html>\`;
+  return \`<!doctype html><html><head><script src="/assets/browser-entry.js" type="module"></script></head><body><nav><a href="/">Home</a></nav>\${fragment}</body></html>\`;
 }
 `,
       "src/worker.test.ts": `import { env } from "cloudflare:workers";

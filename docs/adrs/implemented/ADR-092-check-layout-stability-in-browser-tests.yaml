@@ -1,0 +1,14 @@
+adrSchema: 1
+id: ADR-092
+title: Check named controls across interactions in an optional browser test kit
+status: implemented
+date: 2026-12-26
+context: |-
+  Longer descriptions, changing scores and delayed results can move an action even when every element still fits on screen. A results pane can also scroll while its controls should stay in place. Each project knows when its state has changed and which elements should remain fixed.
+decision: |-
+  Offer an optional [layout stability kit](../../../.capabilities/layout-stability/README.md) with a test-only Playwright helper. The adopter captures named rectangles before and after independently verified UI states at one viewport. Compare position and size in CSS pixels. Check viewport fit, reserved edges and intentional scrolling separately.
+  Exercise the copied examples in the disposable standard adopter and use its navigation link to check a real form submission.
+consequences: |-
+  Failures identify the control, axis and pixel delta without storing screenshots or adding runtime instrumentation. Tests must choose meaningful states and repeat them at the relevant sizes and languages. A transient jump requires an intermediate measurement. Fit checks alone cannot prove a control is unobstructed.
+alternatives: |-
+  Screenshot comparisons catch broader visual changes but require image baselines. Aggregate page metrics do not identify which control moved during a specific interaction. A shared application driver would couple unrelated projects to the same selectors and readiness rules.

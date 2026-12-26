@@ -15,14 +15,14 @@ The template is useful both as a starter repo and as a source of specific practi
 - **Copyable files:** `files/`
 - **Package-manager recipes:** `recipes/`
 - **Validation notes:** `checks.md`
-- **Available kits:** `typescript-setup`, `local-ci`, `quality-gate`, `mutation-testing`, `pre-push-quality-gate`, `readme-screenshot`, `lighthouse-performance`, `website-baseline`, `engineering-quality-skills`, `security-audit`, `workers-ai`, `room-state`, `progressive-interaction`, `browser-static-assets`, `deployment-safety`, `cloudflare-access`, `cloudflare-deploy`
+- **Available kits:** `typescript-setup`, `local-ci`, `quality-gate`, `mutation-testing`, `pre-push-quality-gate`, `readme-screenshot`, `lighthouse-performance`, `layout-stability`, `website-baseline`, `engineering-quality-skills`, `security-audit`, `workers-ai`, `room-state`, `progressive-interaction`, `browser-static-assets`, `deployment-safety`, `cloudflare-access`, `cloudflare-deploy`
 - **Third-party skill provenance:** vendored skills retain their license, upstream repository, and reviewed revision in the copyable files.
 - **Security audit kit:** `.capabilities/security-audit/` owns the complete pinned Cloudflare skill distribution and adopter guidance; the adopting project's existing security skill remains the focused-review owner. Full audit reports live outside the target repository by default, and target-controlled execution requires the upstream OS-enforced sandbox contract.
 - **Optional adjacent setup:** capability kits may include prompted optional steps for prerequisites such as GitHub Actions workflows.
 - **Negotiation prompt:** `.capabilities/README.md` includes a prompt-style UI for selecting capabilities before editing a target repo.
 - **Later maintenance sync:** template update packs under `.template/updates/` cover follow-up changes to projects that already adopted a kit.
 - **Executable verification owner:** `scripts/verify-capability-kits.mjs` materializes supported application kits into independent disposable Workers.
-- **Verification composition root:** each kit manifest supplies copyable files, exact runtime and test dependencies, and any replaced development dependencies. Isolated fixtures receive the repository-pinned Wrangler, TypeScript, generated binding config, and a minimal Worker entrypoint, while one fully synthetic standard adopter composes Quality Gate, Room State, Browser Static Assets, Progressive Interaction, and mocked Workers AI without copying replaceable starter application files.
+- **Verification composition root:** each kit manifest supplies copyable files, exact runtime and test dependencies, and any replaced development dependencies. Isolated fixtures receive the repository-pinned Wrangler, TypeScript, generated binding config, and a minimal Worker entrypoint, while one fully synthetic standard adopter composes Quality Gate, Room State, Browser Static Assets, Progressive Interaction, Layout Stability, and mocked Workers AI without copying replaceable starter application files.
 - **Verification state authority:** manifests own kit dependency declarations; generated types, installed packages, and materialized source live only in operating-system temporary directories that are removed after each run.
 - **Verification public contract:** `npm run capabilities:verify` generates binding types, type-checks, and runs isolated kit tests plus the standard adopter's composed build, Istanbul unit coverage, Worker client guard, and deploy dry run. The standard adopter's Worker tests disable remote bindings and use a derived test-only Wrangler configuration that omits the mocked AI binding; `npm run capabilities:verify:browser` runs the shared standard adopter's Playwright checks from the browser gate.
 - **Verification dependency direction:** the root verifier reads kit manifests and files; kit code does not depend on root application source or the root Vitest configuration.
@@ -85,6 +85,14 @@ The template is useful both as a starter repo and as a source of specific practi
 - **Public contracts:** `npm run test:deploy`, `npm run deploy:pin`, optional `build:deploy`, and the protected release step. An existing public site must serve HTTP 200 on all probe paths. A private site must use a single Access application with an email allowlist and mandatory PIN. The runner checks the exact login redirects. A single D1 binding permits pending migrations.
 - **Dependency direction:** The release job depends on successful verification and the adopter's pinned Wrangler. The Worker runtime and template workflow have no dependency on the optional publisher. See [ADR-091](../../docs/adrs/implemented/ADR-091-automate-existing-worker-releases.yaml).
 
+#### Layout Stability Kit
+
+- **Capability source root:** [`.capabilities/layout-stability/`](../../.capabilities/layout-stability/README.md)
+- **Target composition root:** The adopter's Playwright suite imports `tests/layout-stability.ts` and adapts `src/layout-stability.e2e.ts` to an application flow. The standard adopter also checks navigation across a form response.
+- **State authority:** The browser supplies rectangles and scroll dimensions. The test owns named targets, viewport, locale, text size, readiness and any exceptions. Measurements exist only in the current test.
+- **Public contracts:** `captureLayout` waits for fonts and measures one nonempty box per selector. `assertStable` compares position and size for the same names at the same viewport, with a default tolerance of 0.5 CSS pixels. `assertFitsViewport` checks edges, optional insets and internal overflow. Its optional overflow allowance leaves edge and movement checks unchanged.
+- **Dependency direction:** Only tests import the helper. It uses Playwright types and depends on no application code. See [ADR-092](../../docs/adrs/implemented/ADR-092-check-layout-stability-in-browser-tests.yaml).
+
 ### Anti-Patterns
 
 - Do not make capability kits hidden automation that rewrites target repos without review.
@@ -129,6 +137,7 @@ The template is useful both as a starter repo and as a source of specific practi
 - The pre-push quality-gate kit must keep the hook setup aligned with `.githooks/pre-push` and `scripts/setup-git-hooks.mjs`, preserving and warning about any different existing Git hook path.
 - The README screenshot kit owns its copyable screenshot script because the template baseline no longer ships that script; the Lighthouse kit must keep its script aligned with `scripts/run-lighthouse.mjs` and audit performance, accessibility, best practices, and SEO.
 - The website baseline kit must separate universal browser requirements from public-site and feature-dependent requirements, and must keep emerging agent-readiness conventions opt-in.
+- Layout checks must reject missing, ambiguous or collapsed controls. Keep the deliberate movement regression and verify that a vertical scroll exception still catches horizontal overflow.
 - The engineering quality skills kit must keep `test-review` aligned with its project-local source and preserve upstream MIT attribution.
 - The security audit kit must remain opt-in, preserve its pinned upstream source and MIT attribution, and require independent verification, an explicit report-output location, and the upstream execution sandbox before target-controlled execution.
 - The Workers AI kit must use generated `Env` types at the binding boundary, require runtime validation even when JSON Schema is requested, distinguish timeout/binding/validation fallbacks, reject non-positive or non-finite timeouts, and enforce its deadline even when a runner ignores `AbortSignal`. It must contain no application prompts or schemas and emit redacted start/finish events without prompts, schemas, raw output, fallback values, or exception text.
@@ -200,9 +209,15 @@ The template is useful both as a starter repo and as a source of specific practi
 
 **Scenario: Standard adopter capabilities conflict**
 
-- Given: a typical Worker combines the quality gate, room state, browser assets, progressive interaction, and mocked Workers AI
+- Given: a typical Worker combines the quality gate, room state, browser assets, progressive interaction, layout stability, and mocked Workers AI
 - When: the fast and browser capability-verification commands materialize the synthetic standard adopter in their respective gates
 - Then: its build, generated types, TypeScript, Istanbul coverage, client-script guard, Playwright flow, and deploy dry run all pass without remote AI access, remote-AI test warnings, or copied starter views
+
+**Scenario: A longer option moves a control without overflowing the page**
+
+- Given: a test records the selector and confirmation button before changing a label
+- When: the test verifies the longer copy is visible and the selector has moved up 19 CSS pixels
+- Then: the comparison reports the control name, axis and signed change. A stationary control passes while its adjacent results scroll.
 
 **Scenario: Generated bindings drift in an adopter**
 

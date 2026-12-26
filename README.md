@@ -96,6 +96,8 @@ Use `.capabilities/` when another project needs one template practice without ad
 
 The `engineering-quality-skills` kit provides focused test review without runtime dependencies.
 
+The [`layout-stability` kit](.capabilities/layout-stability/README.md) checks that controls stay in place as content changes. It includes Playwright examples for phones and tablets, plus separate checks for overflow and safe areas.
+
 The `security-audit` kit exposes a pinned Cloudflare workflow for explicit, independently verified codebase audits. It keeps focused `$security` reviews in the baseline and adds no default scan or CI step.
 
 The application-facing kits stay opt-in: `workers-ai` adds a typed structured-output boundary and fallback, `room-state` adds one SQLite-backed Durable Object per room, `browser-static-assets` adds a small native browser-module build and Worker asset path, and `progressive-interaction` enhances conventional forms without making JavaScript mandatory. They contain no lecture-specific prompts, choices, URLs, or seed data.

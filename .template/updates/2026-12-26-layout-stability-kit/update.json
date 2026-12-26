@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-26-layout-stability-kit",
+  "title": "Offer layout stability checks for interactive browser tests",
+  "status": "implemented",
+  "risk": "low",
+  "supersedes": [],
+  "adrs": ["docs/adrs/implemented/ADR-092-check-layout-stability-in-browser-tests.yaml"],
+  "touches": [".capabilities/", "ARCHITECTURE.md", "README.md", "scripts/", "specs/", "docs/adrs/"],
+  "checks": ["node --test scripts/template-update-patches.test.mjs", "npm run capabilities:verify:browser", "npm run quality:gate"]
+}

@@ -13,6 +13,7 @@ Capability kits are reviewable partial-upgrade guides for applying one template 
 | [`pre-push-quality-gate`](./pre-push-quality-gate/README.md)           | Add a repo-managed pre-push hook that runs the fast quality gate.  |
 | [`readme-screenshot`](./readme-screenshot/README.md)                   | Add local-only README screenshot capture through Playwright.       |
 | [`lighthouse-performance`](./lighthouse-performance/README.md)         | Add local Lighthouse web-quality reports and category budgets.     |
+| [`layout-stability`](./layout-stability/README.md)                     | Check control movement, viewport fit and scroll regions.           |
 | [`website-baseline`](./website-baseline/README.md)                     | Add an applicability-aware website quality checklist.              |
 | [`engineering-quality-skills`](./engineering-quality-skills/README.md) | Add focused test review for coverage gaps and weakened checks.     |
 | [`security-audit`](./security-audit/README.md)                         | Add an opt-in, independently verified security audit workflow.     |
@@ -57,6 +58,7 @@ First, inspect the target repo for:
 - existing security-review guidance and whether the agent supports independent audit agents and an isolated execution sandbox
 - existing Git hooks or hook managers
 - app/runtime surface that might need browser, screenshot, or Lighthouse checks
+- Playwright flows where changing text, loading results or scrolling moves nearby controls
 - Cloudflare Wrangler config, bindings, generated environment types, and Worker test setup
 - server-rendered form behavior, typed browser entrypoints, CSP, and history/focus conventions
 - browser TypeScript build output, generated-asset ignores, and Worker static-assets routing
@@ -96,6 +98,10 @@ Capability Pull Plan
 [ ] lighthouse-performance
     Adds local Lighthouse reports and web-quality category budgets.
     Include if the repo has a browser-visible surface and wants local performance, accessibility, best-practices, and SEO checks.
+
+[ ] layout-stability
+    Checks control positions and viewport fit during Playwright interactions.
+    Include for responsive controls that must stay put during content changes. Identify the UI state to wait for and the panes allowed to scroll.
 
 [ ] website-baseline
     Adds a durable, applicability-aware web quality checklist without runtime dependencies.

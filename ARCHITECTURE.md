@@ -74,6 +74,7 @@ Use this file for global constraints. Use feature specs under `specs/` for domai
 
 - Put reusable partial-upgrade kits under `.capabilities/{capability-name}/`.
 - Keep capability kits instructional and reviewable rather than fully automated by default.
+- For projects adopting layout stability checks, keep measurements in browser tests. The application owns the controls and readiness signals. Check movement independently of viewport fit and intentional scrolling.
 - Each capability kit should include a README, a machine-readable manifest, any copyable files, package-manager recipes, and validation notes.
 - Capability kits should preserve target-project conventions unless the kit explicitly documents a required constraint.
 - Keep application capabilities such as Workers AI, room-scoped Durable Objects, and progressive form enhancement out of the default runtime; expose them as independently selectable kits.
