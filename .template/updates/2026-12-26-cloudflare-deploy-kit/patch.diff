@@ -1,0 +1,10 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index d5ae03a..bd6355c 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -79,4 +79,5 @@ Use this file for global constraints. Use feature specs under `specs/` for domai
+ - Keep application capabilities such as Workers AI, room-scoped Durable Objects, and progressive form enhancement out of the default runtime; expose them as independently selectable kits.
+ - For private Workers that adopt Cloudflare Access, cover every private route and asset with an Access policy. Verify the signed application token against the configured issuer and audience before using its subject. The application owns resource permissions.
++- Keep automatic Worker publication opt-in. Use one production publisher per Worker. Verify the current main revision and existing deployment target before writing, keep credentials out of verification jobs and check the live site after publication.
+ - Keep the native browser-module/static-assets path optional and generated-output-aware; projects with an established client pipeline should retain it rather than adopting a second build system. Adopters must compose the browser compiler with every existing application build instead of replacing Wrangler's single custom-build command, exclude `src/browser/**` from unit coverage, and keep Playwright mandatory in the full gate.
+ - Keep progressive interaction separate from room state until repeated project use justifies making it a core browser opinion. Conventional HTML GET/POST behavior remains authoritative when the enhancement is absent or fails.

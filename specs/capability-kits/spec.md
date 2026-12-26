@@ -15,7 +15,7 @@ The template is useful both as a starter repo and as a source of specific practi
 - **Copyable files:** `files/`
 - **Package-manager recipes:** `recipes/`
 - **Validation notes:** `checks.md`
-- **Available kits:** `typescript-setup`, `local-ci`, `quality-gate`, `mutation-testing`, `pre-push-quality-gate`, `readme-screenshot`, `lighthouse-performance`, `website-baseline`, `engineering-quality-skills`, `security-audit`, `workers-ai`, `room-state`, `progressive-interaction`, `browser-static-assets`, `deployment-safety`, `cloudflare-access`
+- **Available kits:** `typescript-setup`, `local-ci`, `quality-gate`, `mutation-testing`, `pre-push-quality-gate`, `readme-screenshot`, `lighthouse-performance`, `website-baseline`, `engineering-quality-skills`, `security-audit`, `workers-ai`, `room-state`, `progressive-interaction`, `browser-static-assets`, `deployment-safety`, `cloudflare-access`, `cloudflare-deploy`
 - **Third-party skill provenance:** vendored skills retain their license, upstream repository, and reviewed revision in the copyable files.
 - **Security audit kit:** `.capabilities/security-audit/` owns the complete pinned Cloudflare skill distribution and adopter guidance; the adopting project's existing security skill remains the focused-review owner. Full audit reports live outside the target repository by default, and target-controlled execution requires the upstream OS-enforced sandbox contract.
 - **Optional adjacent setup:** capability kits may include prompted optional steps for prerequisites such as GitHub Actions workflows.
@@ -76,6 +76,14 @@ The template is useful both as a starter repo and as a source of specific practi
 - **State authority:** Cloudflare Access owns login, signing keys and entry policy. The application owns its accounts and resource permissions. It can map the verified issuer and subject together to an internal account.
 - **Public contracts:** `createAccessVerifier(config)` returns an asynchronous function that takes a `Request` and resolves to `{ issuer, subject }` or `null`.
 - **Dependency direction:** The verifier depends on `jose` and the configured team's public signing keys. It has no dependency on the application's database, routing or UI. See [ADR-090](../../docs/adrs/implemented/ADR-090-verify-cloudflare-access.yaml).
+
+#### Cloudflare Deploy Kit
+
+- **Capability source root:** [`.capabilities/cloudflare-deploy/`](../../.capabilities/cloudflare-deploy/README.md)
+- **Target composition root:** The adopter selects a repository and release job. `scripts/deploy-worker.mjs` combines the checked-in Wrangler config with approved settings from `scripts/read-target.mjs`. `scripts/worker-release.mjs` runs the local Wrangler and probes the live host.
+- **State authority:** GitHub owns the selected main revision, workflow secret and release queue. Cloudflare owns the existing resources. `deployment.json` records the intended hostname, profile, probe paths and fingerprint. Only a reviewed local inspection supplies a replacement pin.
+- **Public contracts:** `npm run test:deploy`, `npm run deploy:pin`, optional `build:deploy`, and the protected release step. An existing public site must serve HTTP 200 on all probe paths. A private site must use a single Access application with an email allowlist and mandatory PIN. The runner checks the exact login redirects. A single D1 binding permits pending migrations.
+- **Dependency direction:** The release job depends on successful verification and the adopter's pinned Wrangler. The Worker runtime and template workflow have no dependency on the optional publisher. See [ADR-091](../../docs/adrs/implemented/ADR-091-automate-existing-worker-releases.yaml).
 
 ### Anti-Patterns
 
@@ -321,6 +329,12 @@ The template is useful both as a starter repo and as a source of specific practi
 - Given: Worker-rendered HTML contains an empty `type="module"` tag whose root-relative source stays under `/assets/` and ends in `.js`
 - When: the Worker client-code guard scans the rendering source
 - Then: the tag passes regardless of harmless attribute ordering, while inline, remote, classic, traversal, event-handler, and `javascript:` forms still fail at their source location
+
+**Scenario: A verified main revision is ready for automatic publication**
+
+- Given: the latest commit passes the adopter's checks and the repository and ref match
+- When: the release job acquires the production slot
+- Then: it skips superseded revisions, checks the approved target and host, applies only selected D1 migrations, checks again, publishes and verifies the live host. Drift or a failed check stops the remaining steps.
 
 **Scenario: Presenter reviews a candidate without changing stage**
 

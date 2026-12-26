@@ -22,6 +22,7 @@ Capability kits are reviewable partial-upgrade guides for applying one template 
 | [`browser-static-assets`](./browser-static-assets/README.md)           | Add a typed browser module build and Worker static assets.         |
 | [`deployment-safety`](./deployment-safety/README.md)                   | Review a version preview before explicit promotion or rollback.    |
 | [`cloudflare-access`](./cloudflare-access/README.md)                   | Verify signed user identities for private Workers.                 |
+| [`cloudflare-deploy`](./cloudflare-deploy/README.md)                   | Publish verified main revisions to one existing Cloudflare Worker. |
 
 ## Reviewed But Not Extracted
 
@@ -60,6 +61,7 @@ First, inspect the target repo for:
 - server-rendered form behavior, typed browser entrypoints, CSP, and history/focus conventions
 - browser TypeScript build output, generated-asset ignores, and Worker static-assets routing
 - Worker version/deployment workflow, preview support, access control, and rollback limits
+- GitHub Actions release jobs, trusted branches, current production publisher, D1 migrations and probe paths
 - user identity requirements, Cloudflare Access policies, reachable hostnames, and any assets served before the Worker
 - durable docs where new workflow contracts should be recorded
 
@@ -130,6 +132,10 @@ Capability Pull Plan
 [ ] cloudflare-access
     Adds a Worker verifier for Cloudflare Access application tokens and local tests with signed fixtures.
     Include when a private Worker needs a verified user identity. Confirm the Access policy covers all private routes and assets. Service tokens and anonymous access need separate designs.
+
+[ ] cloudflare-deploy
+    Publishes the latest verified main revision to an existing Worker on a single custom domain. Access and D1 are optional.
+    Include when the owner wants automatic releases through GitHub Actions. Keep one production publisher. Use deployment-safety for manual preview approval.
 
 For each recommended capability, explain:
 - why it fits this repo
