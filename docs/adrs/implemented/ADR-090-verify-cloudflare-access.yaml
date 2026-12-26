@@ -1,0 +1,14 @@
+adrSchema: 1
+id: ADR-090
+title: Verify Cloudflare Access user identities in an optional Worker kit
+status: implemented
+date: 2026-12-26
+context: |-
+  Private Workers need a reliable way to identify each user. Public projects do not need an identity provider. The [Workers Static Assets router](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) does not pass `ctx.access` to the application Worker. An unsigned email header cannot prove who sent a request.
+decision: |-
+  Offer an optional `cloudflare-access` kit. Keep its runtime dependency out of the starter. Require operators to protect each private entry point with Cloudflare Access.
+  Use `jose` to [verify the signed application token](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) against the configured team issuer and application audience. Obtain signing keys only from that team's certificate endpoint. Reject requests without a verified user subject. Give the application only the issuer and subject. The application maps this pair to its own account and checks permissions for each resource.
+consequences: |-
+  Workers can use the same verifier with or without Static Assets. If verification fails, the Worker must deny access even when the certificate endpoint is unavailable. The application must protect any private assets that can bypass its request handler. The kit tests use local signing keys and need no Cloudflare account.
+alternatives: |-
+  A Worker that receives `ctx.access` directly can use the platform identity instead. That approach cannot serve all adopters with Static Assets. A session system inside the starter would add a dependency and identity policy to every project.

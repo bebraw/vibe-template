@@ -180,6 +180,7 @@ A dash marks a gate scope with no declaration in that revision.
 | [ADR-084](./implemented/ADR-084-use-ste-for-adr-prose.yaml)                              | Implemented | Use Simplified Technical English style for ADR prose.                                             |
 | [ADR-086](./implemented/ADR-086-make-workflow-replay-optional.yaml)                      | Implemented | Keep Local CI and oxmutate in optional kits.                                                      |
 | [ADR-087](./implemented/ADR-087-share-ci-classification.yaml)                            | Implemented | Classify both sides of moves once before starting browser and mutation jobs.                      |
+| [ADR-090](./implemented/ADR-090-verify-cloudflare-access.yaml)                           | Implemented | Verify Cloudflare Access user identities in an optional Worker kit.                               |
 
 ## Creating A New ADR
 

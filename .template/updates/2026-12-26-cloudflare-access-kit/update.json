@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-26-cloudflare-access-kit",
+  "title": "Verify user identities in private Workers with Cloudflare Access",
+  "status": "implemented",
+  "risk": "medium",
+  "supersedes": [],
+  "adrs": ["docs/adrs/implemented/ADR-090-verify-cloudflare-access.yaml"],
+  "touches": [".capabilities/", "ARCHITECTURE.md", "README.md", "scripts/", "specs/", "docs/adrs/"],
+  "checks": ["node --test scripts/template-update-patches.test.mjs", "npm run capabilities:verify", "npm run quality:gate"]
+}

@@ -12,6 +12,7 @@ const fixtureCases = [
   { capabilityNames: ["workers-ai"], fixtureName: "workers-ai" },
   { capabilityNames: ["room-state"], fixtureName: "room-state" },
   { capabilityNames: ["browser-static-assets"], fixtureName: "browser-static-assets" },
+  { capabilityNames: ["cloudflare-access"], fixtureName: "cloudflare-access" },
   {
     capabilityNames: ["quality-gate", "room-state", "browser-static-assets", "progressive-interaction", "workers-ai"],
     fixtureName: "standard-adopter",
@@ -20,6 +21,29 @@ const fixtureCases = [
 const capabilityToolingTests = [".capabilities/deployment-safety/files/scripts/run-deployment-safety.test.mjs"];
 
 const fixtureDefinitions = {
+  "cloudflare-access": {
+    entrypoint: `import { createAccessVerifier } from "./lib/cloudflare-access";
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const identity = await createAccessVerifier(env)(request);
+    return new Response(null, {status: identity ? 204 : 401});
+  },
+};
+`,
+    runVitest: false,
+    nodeTest: "test/cloudflare-access.test.mjs",
+    runDeployDryRun: true,
+    wrangler: {
+      compatibility_date: "2026-09-04",
+      compatibility_flags: ["no_nodejs_compat", "no_nodejs_compat_v2"],
+      main: "src/worker.ts",
+      name: "capability-cloudflare-access-verification",
+      vars: { ACCESS_ISSUER: "https://example.cloudflareaccess.com", ACCESS_AUD: "private-app" },
+      workers_dev: false,
+      preview_urls: false,
+    },
+  },
   "workers-ai": {
     entrypoint: `import { createWorkersAiRunner } from "./lib/workers-ai";
 
@@ -256,11 +280,18 @@ export function collectFixtureDependencies(manifest, toolchain) {
     dependencies[name] = version;
   }
 
+  for (const [name, version] of Object.entries(manifest.dependencies?.runtime ?? {})) {
+    if (dependencies[name] && dependencies[name] !== version) {
+      throw new Error(`Capability runtime dependency ${name} conflicts with the development toolchain.`);
+    }
+    delete dependencies[name];
+  }
   return Object.fromEntries(Object.entries(dependencies).sort(([left], [right]) => left.localeCompare(right)));
 }
 
 export function composeCapabilityManifests(manifests) {
   const dependencies = {};
+  const runtime = {};
   const removedDependencies = new Set(manifests.flatMap((manifest) => manifest.dependencies?.removeDev ?? []));
   const scripts = {};
   const wrangler = {};
@@ -268,6 +299,7 @@ export function composeCapabilityManifests(manifests) {
   const verify = new Set();
 
   for (const manifest of manifests) {
+    mergeCompatibleEntries(runtime, manifest.dependencies?.runtime, "runtime dependency");
     mergeCompatibleEntries(
       dependencies,
       Object.fromEntries(Object.entries(manifest.dependencies?.dev ?? {}).filter(([name]) => !removedDependencies.has(name))),
@@ -280,7 +312,7 @@ export function composeCapabilityManifests(manifests) {
   }
 
   return {
-    dependencies: { dev: dependencies },
+    dependencies: { dev: dependencies, ...(Object.keys(runtime).length ? { runtime } : {}) },
     generatedFiles: [...generatedFiles],
     scripts,
     verify: [...verify],
@@ -377,6 +409,9 @@ async function verifyCapabilityKit({ capabilityNames, fixtureName, log, mode, pn
         await runFixtureCommand(path.join(binaryRoot, "wrangler"), ["types", "--check"], temporaryRoot);
       }
       await runFixtureCommand(path.join(binaryRoot, "tsc"), ["--noEmit", "--project", "tsconfig.json"], temporaryRoot);
+      if (definition.nodeTest) {
+        await runFixtureCommand(process.execPath, ["--test", definition.nodeTest], temporaryRoot);
+      }
       if (definition.runClientGuard) {
         await runFixtureCommand("npm", ["run", "worker:client-guard"], temporaryRoot);
       }
@@ -413,6 +448,7 @@ export async function writeFixtureFiles({ definition, dependencies, fixtureRoot,
     private: true,
     type: "module",
     packageManager: `pnpm@${pnpmVersion}`,
+    dependencies: manifest.dependencies?.runtime,
     devDependencies: dependencies,
     scripts: { ...manifest.scripts, ...definition.packageScripts },
   };

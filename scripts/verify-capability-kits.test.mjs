@@ -77,6 +77,18 @@ test("composes kit dependencies, scripts, configuration, and replacement declara
   );
 });
 
+test("keeps adopter runtime dependencies separate and rejects inconsistent versions", async (context) => {
+  const fixtureRoot = await mkdtemp(path.join(os.tmpdir(), "capability-runtime-"));
+  context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
+  const kit = { dependencies: { runtime: { jose: "6.3.1" } } };
+  const manifest = composeCapabilityManifests([kit]);
+  await writeFixtureFiles({ definition: {}, dependencies: {}, fixtureRoot, manifest, pnpmVersion: "12.1.0", root: fixtureRoot });
+  const pkg = JSON.parse(await readFile(path.join(fixtureRoot, "package.json"), "utf8"));
+  assert.deepEqual(pkg.dependencies, { jose: "6.3.1" });
+  assert.throws(() => composeCapabilityManifests([kit, { dependencies: { runtime: { jose: "6.0.0" } } }]), /jose conflicts/);
+  assert.throws(() => collectFixtureDependencies(manifest, { jose: "6.0.0" }), /jose/);
+});
+
 test("rejects conflicting scripts while composing kits", () => {
   assert.throws(
     () => composeCapabilityManifests([{ scripts: { build: "first" } }, { scripts: { build: "second" } }]),
@@ -91,7 +103,7 @@ test("keeps browser-only composition checks out of the fast capability lane", ()
   );
   assert.deepEqual(
     selectFixtureCases("fast").map(({ fixtureName }) => fixtureName),
-    ["workers-ai", "room-state", "browser-static-assets", "standard-adopter"],
+    ["workers-ai", "room-state", "browser-static-assets", "cloudflare-access", "standard-adopter"],
   );
 });
 
