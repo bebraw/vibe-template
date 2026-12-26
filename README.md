@@ -102,6 +102,8 @@ The application-facing kits stay opt-in: `workers-ai` adds a typed structured-ou
 
 The [`cloudflare-access` kit](.capabilities/cloudflare-access/README.md) verifies a signed user identity in a private Worker, including Workers with Static Assets. Cloudflare Access controls who can enter. The application decides which resources each user can read or change.
 
+The [`cloudflare-deploy` kit](.capabilities/cloudflare-deploy/README.md) adds an optional GitHub Actions release for one existing Worker. It checks the current commit, deployment target and live routes. Projects can opt into Access policy checks and D1 migrations.
+
 The `deployment-safety` kit replaces direct deployment with an undeployed version preview, explicit version promotion, and explicit rollback. It records Cloudflare's current preview limitations and is intentionally not presented as suitable for Workers with Durable Objects.
 
 To apply a kit to another repo:

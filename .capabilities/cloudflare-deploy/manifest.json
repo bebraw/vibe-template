@@ -1,0 +1,68 @@
+{
+  "name": "cloudflare-deploy",
+  "description": "Publish verified main commits to one existing Cloudflare Worker through GitHub Actions, with optional Access and D1 checks.",
+  "dependencies": {
+    "dev": {
+      "wrangler": "4.177.0"
+    }
+  },
+  "scripts": {
+    "test:deploy": "node --test scripts/deploy-worker.test.mjs scripts/read-target.test.mjs scripts/worker-release.test.mjs",
+    "deploy:pin": "node scripts/deploy-worker.mjs --pin"
+  },
+  "files": [
+    {
+      "source": "files/.github/workflows/deploy.yml",
+      "target": ".github/workflows/deploy.yml",
+      "mode": "copy-or-merge"
+    },
+    {
+      "source": "files/deployment.json",
+      "target": "deployment.json",
+      "mode": "copy-or-merge"
+    },
+    {
+      "source": "files/scripts/deploy-worker.mjs",
+      "target": "scripts/deploy-worker.mjs",
+      "mode": "copy-or-merge"
+    },
+    {
+      "source": "files/scripts/deploy-worker.test.mjs",
+      "target": "scripts/deploy-worker.test.mjs",
+      "mode": "copy-or-merge"
+    },
+    {
+      "source": "files/scripts/read-target.mjs",
+      "target": "scripts/read-target.mjs",
+      "mode": "copy-or-merge"
+    },
+    {
+      "source": "files/scripts/read-target.test.mjs",
+      "target": "scripts/read-target.test.mjs",
+      "mode": "copy-or-merge"
+    },
+    {
+      "source": "files/scripts/worker-release.mjs",
+      "target": "scripts/worker-release.mjs",
+      "mode": "copy-or-merge"
+    },
+    {
+      "source": "files/scripts/worker-release.test.mjs",
+      "target": "scripts/worker-release.test.mjs",
+      "mode": "copy-or-merge"
+    }
+  ],
+  "wrangler": {
+    "workers_dev": false,
+    "preview_urls": false
+  },
+  "config": [
+    "Choose one repository, main branch and existing Worker with one custom domain. Disable preview URLs and omit route management.",
+    "Record a reviewed deployment fingerprint in deployment.json. Store CLOUDFLARE_DEPLOY_TOKEN only as an Actions secret.",
+    "For private deployments require Worker-first assets and Access verification. Configure a D1 binding only if migrations should run."
+  ],
+  "docs": [
+    "Record the checks required to publish, token owner, review process, probe paths, migration compatibility and rollback procedure."
+  ],
+  "verify": ["npm run test:deploy", "npm run quality:gate"]
+}

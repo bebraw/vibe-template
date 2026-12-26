@@ -18,7 +18,12 @@ const fixtureCases = [
     fixtureName: "standard-adopter",
   },
 ];
-const capabilityToolingTests = [".capabilities/deployment-safety/files/scripts/run-deployment-safety.test.mjs"];
+const capabilityToolingTests = [
+  ".capabilities/deployment-safety/files/scripts/run-deployment-safety.test.mjs",
+  ".capabilities/cloudflare-deploy/files/scripts/read-target.test.mjs",
+  ".capabilities/cloudflare-deploy/files/scripts/worker-release.test.mjs",
+  ".capabilities/cloudflare-deploy/files/scripts/deploy-worker.test.mjs",
+];
 
 const fixtureDefinitions = {
   "cloudflare-access": {

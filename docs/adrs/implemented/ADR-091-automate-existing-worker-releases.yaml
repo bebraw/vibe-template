@@ -1,0 +1,14 @@
+adrSchema: 1
+id: ADR-091
+title: Automate releases to an existing Cloudflare Worker through an optional kit
+status: implemented
+date: 2026-12-26
+context: |-
+  Some projects publish every verified main revision. Others require the preview and approval steps in [ADR-058](./ADR-058-add-preview-promotion-deployment-safety-kit.yaml). A new clone has no production target. An account-wide domain inventory also requires permissions beyond a single Worker.
+decision: |-
+  Offer an opt-in `cloudflare-deploy` kit for a single existing Worker on one custom domain. Keep verification and publication in separate jobs. Serialize production releases and check the current main revision before passing the deployment secret to the release command.
+  Inspect the [selected Worker](https://developers.cloudflare.com/workers/authorization/workers/) and compare its identity and optional D1 and Access settings with a reviewed fingerprint. Check the existing site before writes, recheck the target before publication and verify the live result. Leave provisioning and domain changes to an operator.
+consequences: |-
+  Projects can use the runner with public checks or private login checks. A failed post-release check needs investigation because the new Worker can already be live. D1 migrations must remain compatible with the previous version. The template runs tests with local fixtures and never receives production credentials.
+alternatives: |-
+  A default deployment workflow would assume a target and release policy for every clone. An automatic promotion inside the preview kit would bypass its human review step. Adopters that already have a production publisher can integrate individual checks there.

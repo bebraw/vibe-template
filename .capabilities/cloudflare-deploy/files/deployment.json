@@ -1,0 +1,9 @@
+{
+  "worker": "example-worker",
+  "zone": "example.org",
+  "hostname": "app.example.org",
+  "paths": ["/"],
+  "access": { "application": "Example" },
+  "database": null,
+  "pin": ""
+}

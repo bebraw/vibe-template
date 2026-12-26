@@ -1,0 +1,14 @@
+{
+  "id": "2026-12-26-cloudflare-deploy-kit",
+  "title": "Offer automatic deployment for an existing Cloudflare Worker",
+  "status": "implemented",
+  "risk": "medium",
+  "supersedes": [],
+  "adrs": ["docs/adrs/implemented/ADR-091-automate-existing-worker-releases.yaml"],
+  "touches": [".capabilities/", "ARCHITECTURE.md", "README.md", "scripts/", "specs/", "docs/adrs/"],
+  "checks": [
+    "node --test scripts/template-update-patches.test.mjs scripts/cloudflare-deploy-workflow.test.mjs",
+    "npm run capabilities:verify",
+    "npm run quality:gate"
+  ]
+}
