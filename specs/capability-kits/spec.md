@@ -15,14 +15,14 @@ The template is useful both as a starter repo and as a source of specific practi
 - **Copyable files:** `files/`
 - **Package-manager recipes:** `recipes/`
 - **Validation notes:** `checks.md`
-- **Available kits:** `typescript-setup`, `local-ci`, `quality-gate`, `mutation-testing`, `pre-push-quality-gate`, `readme-screenshot`, `lighthouse-performance`, `website-baseline`, `engineering-quality-skills`, `security-audit`, `workers-ai`, `room-state`, `progressive-interaction`, `browser-static-assets`, `deployment-safety`
+- **Available kits:** `typescript-setup`, `local-ci`, `quality-gate`, `mutation-testing`, `pre-push-quality-gate`, `readme-screenshot`, `lighthouse-performance`, `website-baseline`, `engineering-quality-skills`, `security-audit`, `workers-ai`, `room-state`, `progressive-interaction`, `browser-static-assets`, `deployment-safety`, `cloudflare-access`
 - **Third-party skill provenance:** vendored skills retain their license, upstream repository, and reviewed revision in the copyable files.
 - **Security audit kit:** `.capabilities/security-audit/` owns the complete pinned Cloudflare skill distribution and adopter guidance; the adopting project's existing security skill remains the focused-review owner. Full audit reports live outside the target repository by default, and target-controlled execution requires the upstream OS-enforced sandbox contract.
 - **Optional adjacent setup:** capability kits may include prompted optional steps for prerequisites such as GitHub Actions workflows.
 - **Negotiation prompt:** `.capabilities/README.md` includes a prompt-style UI for selecting capabilities before editing a target repo.
 - **Later maintenance sync:** template update packs under `.template/updates/` cover follow-up changes to projects that already adopted a kit.
 - **Executable verification owner:** `scripts/verify-capability-kits.mjs` materializes supported application kits into independent disposable Workers.
-- **Verification composition root:** each kit manifest supplies copyable files, exact test dependencies, and any replaced development dependencies; isolated fixtures receive the repository-pinned Wrangler, TypeScript, generated binding config, and a minimal Worker entrypoint, while one fully synthetic standard adopter composes Quality Gate, Room State, Browser Static Assets, Progressive Interaction, and mocked Workers AI without copying replaceable starter application files.
+- **Verification composition root:** each kit manifest supplies copyable files, exact runtime and test dependencies, and any replaced development dependencies. Isolated fixtures receive the repository-pinned Wrangler, TypeScript, generated binding config, and a minimal Worker entrypoint, while one fully synthetic standard adopter composes Quality Gate, Room State, Browser Static Assets, Progressive Interaction, and mocked Workers AI without copying replaceable starter application files.
 - **Verification state authority:** manifests own kit dependency declarations; generated types, installed packages, and materialized source live only in operating-system temporary directories that are removed after each run.
 - **Verification public contract:** `npm run capabilities:verify` generates binding types, type-checks, and runs isolated kit tests plus the standard adopter's composed build, Istanbul unit coverage, Worker client guard, and deploy dry run. The standard adopter's Worker tests disable remote bindings and use a derived test-only Wrangler configuration that omits the mocked AI binding; `npm run capabilities:verify:browser` runs the shared standard adopter's Playwright checks from the browser gate.
 - **Verification dependency direction:** the root verifier reads kit manifests and files; kit code does not depend on root application source or the root Vitest configuration.
@@ -68,6 +68,14 @@ The template is useful both as a starter repo and as a source of specific practi
 - **State authority:** Cloudflare owns uploaded versions and active deployment traffic; the review runbook owns the exact candidate, prior active version, approval result, and rollback target
 - **Public contracts:** `deploy`/`deploy:preview`, `deploy:status`, `deploy:promote -- <version-id>`, `deploy:rollback -- <version-id>`, `WORKER_PREVIEW_ALIAS`, optional validated `WORKER_ENVIRONMENT`, and `DEPLOY_MESSAGE`
 - **Dependency direction:** deployment orchestration may depend on the pinned Wrangler CLI and preflight; application runtime and capability code must not depend on deployment wrapper state
+
+#### Cloudflare Access Kit
+
+- **Capability source root:** [`.capabilities/cloudflare-access/`](../../.capabilities/cloudflare-access/README.md)
+- **Target composition root:** The adopting Worker creates a verifier from trusted `ACCESS_ISSUER` and `ACCESS_AUD` configuration. It checks each request before serving protected content or opening application state.
+- **State authority:** Cloudflare Access owns login, signing keys and entry policy. The application owns its accounts and resource permissions. It can map the verified issuer and subject together to an internal account.
+- **Public contracts:** `createAccessVerifier(config)` returns an asynchronous function that takes a `Request` and resolves to `{ issuer, subject }` or `null`.
+- **Dependency direction:** The verifier depends on `jose` and the configured team's public signing keys. It has no dependency on the application's database, routing or UI. See [ADR-090](../../docs/adrs/implemented/ADR-090-verify-cloudflare-access.yaml).
 
 ### Anti-Patterns
 
@@ -131,13 +139,15 @@ The template is useful both as a starter repo and as a source of specific practi
 - The Browser Static Assets kit must exclude `src/browser/**` from unit coverage only when Playwright remains mandatory in the full quality gate.
 - Progressive Interaction must include JavaScript-enabled browser coverage for fragment replacement, URL, focus, and Back/Forward behavior in addition to its no-JavaScript scenario.
 - Executable verification must keep the standard adopter synthetic, mock Workers AI without remote binding access, omit the AI binding from its derived test-only Wrangler configuration, preserve quality-gate thresholds, and prove that build output, unit coverage, the client-script guard, browser behavior, and deploy packaging work together.
+- Cloudflare Access must verify the RS256 signature on `Cf-Access-Jwt-Assertion`, the configured HTTPS team issuer, exactly one matching application audience, the `app` token type, expiration and a nonempty user subject. A missing or invalid assertion grants no access. Never fall back to caller-supplied identity headers.
+- Access policy must cover all private hostnames, preview URLs and static assets. Disable unused entry points. Tests must use local signing keys and exercise rejection without contacting a live team.
 - Deployment Safety must leave traffic unchanged during preview upload, require exact version IDs for non-interactive promotion and rollback, and emit structured operation logs without credentials or environment contents.
 - Deployment Safety must append `--env` consistently to preview, status, promotion, and rollback when `WORKER_ENVIRONMENT` contains a validated lowercase environment name.
 - Deployment Safety must document that preview URLs are public unless protected, preview logs are unavailable, preview requests may reach production bindings, and connected resources are not rolled back with code.
 - Reusable follow-up changes to a capability kit must add or update a `.template/updates/` pack in the same change set.
 - Each disposable Worker declares and uses the root-pinned pnpm version for its install. The verifier disables install scripts and lockfile creation. Fixtures share pnpm’s package store and each has a private dependency tree. The template root and published npm recipes continue to use npm.
 - Executable verification must reject manifest paths outside the kit or fixture, reject toolchain version conflicts, remove temporary Workers after each run, and fail when generated bindings, type checking, kit tests, or composed starter/browser builds fail.
-- Each executable kit manifest must declare the exact development dependencies required by its copied tests; another kit or the root repository must not satisfy undeclared test dependencies accidentally.
+- Each executable kit manifest must declare exact versions for runtime packages in `dependencies.runtime` and test tools in `dependencies.dev`. The fixture must install runtime packages as production dependencies and reject conflicting pins. The copied tests must run independently of other kits and the root dependency tree.
 - A kit that commits `worker-configuration.d.ts` must include `npm run types:check` in its normal verification contract, and executable verification must prove the freshly generated declaration is stable.
 
 ### Verification
@@ -233,6 +243,18 @@ The template is useful both as a starter repo and as a source of specific practi
 - Given: a target repo wants explicit codebase audits and can support independent agents and a separate output location
 - When: the agent applies `.capabilities/security-audit/`
 - Then: the target receives the complete pinned Cloudflare skill, guides, schema, validators, tests, and attribution; focused security review remains available, and no default CI scan or audit-output directory is added
+
+**Scenario: A private Worker receives a verified user request**
+
+- Given: an operator has configured one team issuer and one application audience
+- When: the Worker verifies a valid user application token
+- Then: the handler receives the issuer and subject and checks resource permissions for that account
+
+**Scenario: An identity header accompanies an invalid assertion**
+
+- Given: a request contains an email header and a token issued for a different application
+- When: the Worker invokes the verifier
+- Then: verification returns `null` and the handler denies access before reading private data
 
 **Scenario: Worker adds bounded structured inference**
 

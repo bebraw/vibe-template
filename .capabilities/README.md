@@ -21,6 +21,7 @@ Capability kits are reviewable partial-upgrade guides for applying one template 
 | [`progressive-interaction`](./progressive-interaction/README.md)       | Enhance conventional forms with fragment replacement.              |
 | [`browser-static-assets`](./browser-static-assets/README.md)           | Add a typed browser module build and Worker static assets.         |
 | [`deployment-safety`](./deployment-safety/README.md)                   | Review a version preview before explicit promotion or rollback.    |
+| [`cloudflare-access`](./cloudflare-access/README.md)                   | Verify signed user identities for private Workers.                 |
 
 ## Reviewed But Not Extracted
 
@@ -59,6 +60,7 @@ First, inspect the target repo for:
 - server-rendered form behavior, typed browser entrypoints, CSP, and history/focus conventions
 - browser TypeScript build output, generated-asset ignores, and Worker static-assets routing
 - Worker version/deployment workflow, preview support, access control, and rollback limits
+- user identity requirements, Cloudflare Access policies, reachable hostnames, and any assets served before the Worker
 - durable docs where new workflow contracts should be recorded
 
 Then present a capability selection UI:
@@ -124,6 +126,10 @@ Capability Pull Plan
 [ ] deployment-safety
     Makes deploy upload an undeployed version preview, then requires an exact version ID for promotion or rollback.
     Include for Workers that support preview URLs and need a human approval boundary. Do not recommend it for Workers with Durable Objects, Containers, or Sandbox; design an isolated preview environment instead.
+
+[ ] cloudflare-access
+    Adds a Worker verifier for Cloudflare Access application tokens and local tests with signed fixtures.
+    Include when a private Worker needs a verified user identity. Confirm the Access policy covers all private routes and assets. Service tokens and anonymous access need separate designs.
 
 For each recommended capability, explain:
 - why it fits this repo

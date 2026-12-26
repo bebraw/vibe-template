@@ -1,0 +1,34 @@
+{
+  "name": "cloudflare-access",
+  "description": "Verify a Cloudflare Access application token and expose a minimal human identity to a Worker.",
+  "dependencies": {
+    "runtime": {
+      "jose": "6.3.1"
+    }
+  },
+  "scripts": {
+    "test:access": "node --test test/cloudflare-access.test.mjs",
+    "types": "wrangler types",
+    "types:check": "wrangler types --check"
+  },
+  "files": [
+    {
+      "source": "files/src/lib/cloudflare-access.ts",
+      "target": "src/lib/cloudflare-access.ts",
+      "mode": "copy-or-merge"
+    },
+    {
+      "source": "files/test/cloudflare-access.test.mjs",
+      "target": "test/cloudflare-access.test.mjs",
+      "mode": "copy-or-merge"
+    }
+  ],
+  "generatedFiles": ["worker-configuration.d.ts"],
+  "config": [
+    "Bind ACCESS_ISSUER to the exact HTTPS team origin and ACCESS_AUD to this application's single AUD tag.",
+    "Protect every private route with Cloudflare Access. For private Static Assets set assets.run_worker_first to true and gate ASSETS.fetch.",
+    "Disable or separately protect workers.dev and preview URLs."
+  ],
+  "docs": ["Record the application, allow policy, session duration, alternate hostnames and owner of resource authorization."],
+  "verify": ["npm run types:check", "npm run test:access", "npm run typecheck", "npm run quality:gate"]
+}
