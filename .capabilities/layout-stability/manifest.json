@@ -1,0 +1,32 @@
+{
+  "name": "layout-stability",
+  "description": "Measure named controls across Playwright interactions and check viewport fit independently.",
+  "dependencies": {
+    "dev": {
+      "@playwright/test": "1.66.1"
+    }
+  },
+  "scripts": {
+    "test:layout": "playwright test layout-stability.e2e.ts"
+  },
+  "files": [
+    {
+      "source": "files/tests/layout-stability.ts",
+      "target": "tests/layout-stability.ts",
+      "mode": "copy-or-merge"
+    },
+    {
+      "source": "files/src/layout-stability.e2e.ts",
+      "target": "src/layout-stability.e2e.ts",
+      "mode": "copy-or-merge"
+    }
+  ],
+  "config": [
+    "Use the existing Playwright runner and TypeScript test configuration with DOM types. Keep the helper out of runtime bundles.",
+    "Adapt the example and test:layout filter to the project's test directory and discovery pattern. Include the scenarios in its browser gate."
+  ],
+  "docs": [
+    "Record the controls that should stay still, the expected content change, readiness signal, viewport sizes, languages and any scroll exceptions."
+  ],
+  "verify": ["npm run typecheck", "npm run test:layout", "npm run e2e", "npm run quality:gate"]
+}
